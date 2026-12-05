@@ -1261,7 +1261,7 @@ async function dailyApi(request, env, db) {
         ON CONFLICT(user_id, day_date) DO UPDATE SET qid = excluded.qid, first_pick = excluded.first_pick, status = 'skipped', updated_at = excluded.updated_at`)
         .bind(user.id, today, week, month, dayNum, q.id, firstPick, user.streak || 0, nowIso).run();
       const logs = await fetchDailyLogs(db, user.id);
-      return json({ ok: true, today, syncCode: user.sync_code, profile: dailyProfile(user, today), log: logs[0] || null, logs, shieldSaved: 0, earnedShield: 0, sprintJustDone: false });
+      return json({ ok: true, today, syncCode: user.sync_code, profile: dailyProfile(user, today), log: logs[0] || null, logs, shieldSaved: 0, earnedShield: 0, week1JustDone: false, sprintJustDone: false });
     }
 
     let streak = 1, shieldSaved = 0, shields = user.shields || 0, shieldsUsed = user.shields_used || 0;
@@ -1316,11 +1316,12 @@ async function dailyApi(request, env, db) {
       logs,
       shieldSaved,
       earnedShield,
+      week1JustDone: Boolean((user.total_days || 0) < DAILY.STAGE1_DAYS && totalDays >= DAILY.STAGE1_DAYS),
       sprintJustDone: Boolean(!user.sprint_done_at && sprintDoneAt),
     });
   }
 
-  // action === "claim" (update companion/sky preferences, nickname, email, or Day-14 sprint finisher claim)
+  // action === "claim" (update companion/sky preferences, nickname, HSUHK email, or Day-7/Day-14 achievement claim)
   const email = b.email !== undefined ? cleanEmail(b.email) : undefined;
   if (email === null) return fail("bad_email", 400);
   const name = typeof b.name === "string" && b.name.trim() ? cleanName(b.name) : user.name;
@@ -1328,7 +1329,7 @@ async function dailyApi(request, env, db) {
   const avatar = DAILY_AVATARS.has(b.avatar) ? b.avatar : user.avatar;
   const sky = DAILY_SKIES.has(b.sky) ? b.sky : user.sky;
   const finalEmail = user.email ?? (email ?? null);
-  const claimedAt = user.claimed_at || ((user.total_days || 0) >= DAILY.SPRINT_DAYS && (b.claim === true || Boolean(finalEmail) || Boolean(name)) ? nowIso : null);
+  const claimedAt = user.claimed_at || ((user.total_days || 0) >= DAILY.STAGE1_DAYS && (b.claim === true || Boolean(finalEmail) || Boolean(name)) ? nowIso : null);
 
   await db.prepare(`UPDATE daily_users SET name = ?1, email = ?2, note = ?3, avatar = ?4, sky = ?5, claimed_at = ?6, updated_at = ?7 WHERE id = ?8`)
     .bind(name || null, finalEmail, note || null, avatar, sky, claimedAt, nowIso, user.id).run();
@@ -1345,7 +1346,7 @@ function dailyAdminFilter(url) {
   if (st === "hidden") conds.push("hidden = 1");
   else if (st === "shown") conds.push("hidden = 0");
   const fl = url.searchParams.get("filter");
-  if (fl === "finishers") conds.push("total_days >= 14");
+  if (fl === "finishers") conds.push("total_days >= 7");
   else if (fl === "claimed") conds.push("claimed_at IS NOT NULL");
   else if (fl === "active") conds.push("total_days >= 1");
   const qRaw = String(url.searchParams.get("q") || "").trim().slice(0, 64);
@@ -1378,6 +1379,7 @@ async function adminDailySummary(url, db, env) {
   const [uOv, lOv, qRows, fRows, finRows, modRows, modCount] = await db.batch([
     db.prepare(`SELECT COUNT(*) AS initialized,
       COALESCE(SUM(total_days >= 1), 0) AS starters,
+      COALESCE(SUM(total_days >= 7), 0) AS finishers7,
       COALESCE(SUM(total_days >= 14), 0) AS finishers14,
       COALESCE(SUM(total_days >= 15), 0) AS beyond14,
       COALESCE(SUM(claimed_at IS NOT NULL), 0) AS claimed,
@@ -1402,7 +1404,7 @@ async function adminDailySummary(url, db, env) {
       ${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,21,30].map((d) => `COALESCE(SUM(total_days >= ${d}), 0) AS d${d}`).join(", ")}
       FROM daily_users WHERE hidden = 0`),
     db.prepare(`SELECT id, sync_code, name, email, note, total_days, streak, best_streak, rescues, sprint_done_at, claimed_at, last_date
-      FROM daily_users WHERE hidden = 0 AND total_days >= 14 ORDER BY claimed_at IS NULL ASC, total_days DESC, id DESC LIMIT 50`),
+      FROM daily_users WHERE hidden = 0 AND total_days >= 7 ORDER BY claimed_at IS NULL ASC, total_days DESC, id DESC LIMIT 50`),
     db.prepare(rowSql).bind(...rowArgs),
     db.prepare(`SELECT COUNT(*) AS n FROM daily_users WHERE ${where}`).bind(...args),
   ]);
@@ -1425,8 +1427,9 @@ async function adminDailySummary(url, db, env) {
       rescued: lo.rescued || 0,
       skipped: lo.skipped || 0,
       rescuePct: pct(lo.rescued || 0, checkins),
+      finishers7: uo.finishers7 || 0,
       finishers14: uo.finishers14 || 0,
-      finisherPct: pct(uo.finishers14 || 0, starters),
+      finisherPct: pct(uo.finishers7 || 0, starters),
       beyond14: uo.beyond14 || 0,
       claimed: uo.claimed || 0,
       emails: uo.emails || 0,

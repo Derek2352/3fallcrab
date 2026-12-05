@@ -22,17 +22,18 @@ function heroUp() {
   cardBlob = null; setTimeout(() => { if (run === heroRun) readyCard().catch(() => { }); }, 1200);
 }
 // The statement is four steps, pressed through in order like the title screen: 1 the result, 2 the survey (all three
-// questions answered and a habit picked before going on), 3 the leaderboard (nickname and email to post, or skip),
+// questions answered and a habit picked before going on), 3 the leaderboard (nickname and email compulsory to post),
 // 4 the result card (save, share), then See tower or Play again. Play again on the tower view waits for step 4 too.
 const STEP_FOCUS = ["endTitle", "quizHead", "infoHead", "cardHead"];
 const surveyDone = () => !!S && S.quiz.every(Boolean) && !!S.habit;
 function stepButtons() {
   const n = S.step, next = $("stNext"), posted = !!S.posted;
   $("stBack").hidden = n === 1 || n === 4; next.hidden = n === 4; $("closeEnd").hidden = $("againBtn").hidden = n !== 4;
-  next.disabled = n === 2 && !surveyDone();
-  next.classList.toggle("alt", n === 3 && !posted);
-  label(next, n === 3 ? (posted ? ["See my card", "睇結果卡"] : ["Skip posting", "唔上榜"]) : ["Next", "下一步"]);
+  next.disabled = (n === 2 && !surveyDone()) || (n === 3 && !posted);
+  next.classList.remove("alt");
+  label(next, n === 3 ? ["See my card", "睇結果卡"] : ["Next", "下一步"]);
   $("surveyGate").textContent = n === 2 && !surveyDone() ? "Answer all 3 questions and pick a habit to go on. 答晒3題同揀一個習慣，先可以繼續。" : "";
+  if ($("postGate")) $("postGate").textContent = n === 3 && !posted ? "Post your score with a nickname and email to see your result card. 請填暱稱同電郵並上榜，先可以睇結果卡。" : "";
 }
 function cancelPostHold(st = S) {
   if (!st || !st.holdWaiting) return;
@@ -79,7 +80,7 @@ async function showCard() {
     else { if (img._url) URL.revokeObjectURL(img._url); img._url = URL.createObjectURL(b); img.src = img._url; }
   } catch (e) { }
 }
-$("stNext").addEventListener("click", () => { if (S.step < 4 && !(S.step === 2 && !surveyDone())) setStep(S.step + 1); });
+$("stNext").addEventListener("click", () => { if (S.step < 4 && !(S.step === 2 && !surveyDone()) && !(S.step === 3 && !S.posted)) setStep(S.step + 1); });
 $("stBack").addEventListener("click", () => { if (S.step > 1) setStep(S.step - 1); });
 // ---------- the result card as a film poster ----------
 // One of seven posters (src/share/posters/, made with GPT Image 2 from the cast's model sheets), picked by where and how
@@ -611,7 +612,7 @@ function showEnd() {
   });
   $("nickname").value = BOOTH ? "" : lsGet("tff_name", "");
   const live = apiAllowed && !apiGone && dbWritable;
-  $("email").value = BOOTH ? "" : lsGet("tff_email", ""); emailError(false); $("email").closest(".fld").hidden = $("emailNote").closest(".email-note").hidden = !live;   // kept on this device only, so a returning player does not retype it
+  $("email").value = BOOTH ? "" : lsGet("tff_email", ""); emailError(false); $("email").closest(".fld").hidden = false; $("emailNote").closest(".email-note").hidden = false;   // kept on this device only, so a returning player does not retype it
   $("postBtn").disabled = false; $("postBtn").removeAttribute("aria-disabled"); postLabel("Post score", "上榜");
   const ps = $("postStatus"); ps.className = "post-status";
   ps.textContent = live ? "Only your nickname and score will appear on the leaderboard. 排行榜只會顯示你的暱稱及分數。" : "Your score will be saved on this device only. 分數只會儲存在這部裝置。";
@@ -849,13 +850,13 @@ $("postBtn").addEventListener("click", async (ev) => {
   const st = S; if (st.posted || st.posting) return;
   if (ev && ev.isTrusted) st.holdRetries = 0;
   const ps = $("postStatus"), btn = $("postBtn"), em = $("email");
-  const email = em.closest(".fld").hidden ? "" : em.value.trim(), nick = $("nickname");
+  const email = em.value.trim(), nick = $("nickname");
   nick.classList.remove("bad"); nick.removeAttribute("aria-invalid");
   if (!$("nickname").value.trim()) {   // posting needs a nickname...
     nick.classList.add("bad"); nick.setAttribute("aria-invalid", "true"); nick.focus(); ps.className = "post-status bad";
     ps.textContent = "Add a nickname to post your score. 請填暱稱先可以上榜。"; return;
   }
-  if (!em.closest(".fld").hidden && (!email || email.length > 254 || !EMAIL_OK.test(email))) {   // ...and, on the live board, an email for the prizes
+  if (!email || email.length > 254 || !EMAIL_OK.test(email)) {   // ...and a valid email (compulsory to post)
     emailError(true); em.focus(); ps.className = "post-status bad";
     ps.textContent = email ? "That email doesn't look right. Please check it. 電郵地址好似唔啱，請再檢查。" : "Add your email to post (use your HSUHK email for prizes). 請填電郵地址先可以上榜（註：領獎請輸入院校電郵地址）。";
     return;

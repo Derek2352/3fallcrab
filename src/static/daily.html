@@ -320,6 +320,7 @@
           </div>
           <div class="done-acts">
             <button class="btn teal mini" id="inspectTodayBtn" type="button"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-sym-loupe"/></svg><span class="lang-en">See 3D Model</span><span class="lang-zh" lang="zh-HK">近睇今日模型</span></button>
+            <button class="btn mini" id="week1EmailBtn" type="button" hidden><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-sym-pass"/></svg><span class="lang-en">Enter HSUHK Email</span><span class="lang-zh" lang="zh-HK">填寫恒大電郵</span></button>
             <div class="skip-rescue" id="skipRescueWrap" hidden>
               <button class="btn green mini" id="btnLateRescue" type="button"><span class="lang-en">Do Quick 60s Fix</span><span class="lang-zh" lang="zh-HK">做60秒即場補救</span></button>
             </div>
@@ -410,7 +411,24 @@
       </div>
 
       <div class="rm-block">
-        <h3 class="subh"><span class="lang-en">14-Day Starter Sprint</span><span class="lang-zh" lang="zh-HK">14日新手衝刺（點選每日3D模型）</span></h3>
+        <h3 class="subh"><span class="lang-en">7-Day Achievement &amp; Harbour Track</span><span class="lang-zh" lang="zh-HK">7日成就與海傍進度（點選每日 3D 模型）</span></h3>
+        <div class="stage-ladder" id="stageLadder" role="list" aria-label="Achievement stages">
+          <div class="stage-pill" id="stagePill1" role="listitem">
+            <span class="st-tag"><span class="lang-en">GOAL</span><span class="lang-zh" lang="zh-HK">成就目標</span></span>
+            <b><span class="lang-en">7-Day Achievement</span><span class="lang-zh" lang="zh-HK">7日成就</span></b>
+            <small id="stageProg1">0 / 7d</small>
+          </div>
+          <div class="stage-pill" id="stagePill2" role="listitem">
+            <span class="st-tag"><span class="lang-en">BONUS</span><span class="lang-zh" lang="zh-HK">進階</span></span>
+            <b><span class="lang-en">14-Day Skyline</span><span class="lang-zh" lang="zh-HK">14日5樓天台</span></b>
+            <small id="stageProg2">0 / 14d</small>
+          </div>
+          <div class="stage-pill" id="stagePill3" role="listitem">
+            <span class="st-tag"><span class="lang-en">INFINITE</span><span class="lang-zh" lang="zh-HK">無限</span></span>
+            <b><span class="lang-en">Infinite Keep</span><span class="lang-zh" lang="zh-HK">無限擴建</span></b>
+            <small id="stageProg3">Day 15+</small>
+          </div>
+        </div>
         <ol class="sprint-track" id="sprintTrack" aria-label="14-day milestones"></ol>
         <div class="inf-bar" id="infBar" hidden>
           <div class="inf-row">
@@ -421,7 +439,7 @@
         </div>
         <div class="finisher-bar" id="finisherBanner" hidden>
           <div>
-            <b><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-sym-cap"/></svg><span class="lang-en">14-Day Sprint Complete!</span><span class="lang-zh" lang="zh-HK">完成14日衝刺！</span></b>
+            <b><svg class="ui-ico sm" aria-hidden="true"><use id="finisherIco" href="#ico-sym-cap"/></svg><span id="finisherTitle">14-Day Sprint Complete!</span></b>
             <small id="finisherSub">Save your finisher passbook and optional prize entry.</small>
           </div>
           <button class="btn mini" id="openClaimBtn" type="button"><span class="lang-en">Open Passbook</span><span class="lang-zh" lang="zh-HK">打開證書</span></button>
@@ -524,16 +542,16 @@
       </div>
 
       <div class="rm-block">
-        <h3 class="subh"><span class="lang-en">Day-14 Passbook &amp; Claim</span><span class="lang-zh" lang="zh-HK">14日完成證書與登記</span></h3>
-        <p class="modal-intro" id="claimLockNote">Finish 14 check-in days to unlock your 3D Commemorative Passbook and finisher entry.</p>
+        <h3 class="subh"><span class="lang-en">7-Day Achievement Pass &amp; Claim</span><span class="lang-zh" lang="zh-HK">7日成就證書與恒大登記</span></h3>
+        <p class="modal-intro" id="claimLockNote">Complete 7 check-in days to unlock your 7-Day Achievement, enter your HSUHK school email for prize follow-up, and download your 3D Pass.</p>
         <form class="claim-form" id="claimForm">
           <div class="fld">
             <label for="claimName"><span class="lang-en">Nickname <span class="opt">(optional)</span></span><span class="lang-zh" lang="zh-HK">暱稱 <span class="opt">（選填）</span></span></label>
             <input id="claimName" type="text" maxlength="16" placeholder="e.g. Ming">
           </div>
           <div class="fld">
-            <label for="claimEmail"><span class="lang-en">Email <span class="opt">(private, for finisher prize &amp; pass)</span></span><span class="lang-zh" lang="zh-HK">電郵 <span class="opt">（保密，僅作領獎及證書聯絡）</span></span></label>
-            <input id="claimEmail" type="email" maxlength="120" placeholder="you@example.com">
+            <label for="claimEmail"><span class="lang-en">HSUHK School Email <span class="opt">(private, for 7-day achievement &amp; prize follow-up)</span></span><span class="lang-zh" lang="zh-HK">恒大院校電郵 <span class="opt">（保密，僅作7日成就及領獎聯絡）</span></span></label>
+            <input id="claimEmail" type="email" inputmode="email" maxlength="254" placeholder="you@hsu.edu.hk" autocomplete="email" spellcheck="false">
           </div>
           <div class="fld">
             <label for="claimNote"><span class="lang-en">One habit I'm keeping <span class="opt">(optional)</span></span><span class="lang-zh" lang="zh-HK">最想保持嘅習慣 <span class="opt">（選填）</span></span></label>
@@ -541,15 +559,56 @@
           </div>
           <div class="claim-acts">
             <button class="btn" id="claimSubmitBtn" type="submit"><span class="lang-en">Save Details</span><span class="lang-zh" lang="zh-HK">儲存登記</span></button>
-            <button class="btn green" id="certBtn" type="button" hidden><span class="lang-en">Download 3D Day-14 Pass</span><span class="lang-zh" lang="zh-HK">下載3D證書</span></button>
+            <button class="btn green" id="certBtn" type="button" hidden><span class="lang-en" id="certBtnEn">Download 3D Day-7 Pass</span><span class="lang-zh" id="certBtnZh" lang="zh-HK">下載3D證書</span></button>
           </div>
         </form>
         <p class="post-status" id="claimStatus" role="status" aria-live="polite"></p>
       </div>
 
       <div class="drawer-foot">
-        <p class="lang-en"><b>3 Fall Crab</b> team · HSUHK Personal Finance Ambassador Programme 2026. Check-ins sync anonymously via your device key and Sync Code; optional nickname and email are only used for Day-14 prize follow-up and never shown publicly. Questions? Email <a href="mailto:%%CONTACT_EMAIL%%">%%CONTACT_EMAIL%%</a>.</p>
-        <p class="lang-zh" lang="zh-HK"><b>3 Fall Crab 整冧咗</b>團隊 · 恒生大學個人理財大使計劃 2026。每日理財打卡只作個人習慣追蹤及活動成效統計；除非你喺完成14日衝刺後主動填寫電郵領獎，否則唔會收集個人聯絡資料。如有私隱查詢請電郵至 <a href="mailto:%%CONTACT_EMAIL%%">%%CONTACT_EMAIL%%</a>。</p>
+        <p class="lang-en"><b>3 Fall Crab</b> team · HSUHK Personal Finance Ambassador Programme 2026. Check-ins sync anonymously via your device key and Sync Code; your HSUHK school email is only used for 7-day achievement &amp; prize follow-up and never shown publicly. Questions? Email <a href="mailto:%%CONTACT_EMAIL%%">%%CONTACT_EMAIL%%</a>.</p>
+        <p class="lang-zh" lang="zh-HK"><b>3 Fall Crab 整冧咗</b>團隊 · 恒生大學個人理財大使計劃 2026。每日理財打卡只作個人習慣追蹤及活動成效統計；你輸入嘅恒大院校電郵只用於7日成就與領獎聯絡，絕唔會公開顯示。如有私隱查詢請電郵至 <a href="mailto:%%CONTACT_EMAIL%%">%%CONTACT_EMAIL%%</a>。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 4: 7-Day Achievement HSUHK School Email Prompt -->
+<div class="modal" id="week1Modal" role="dialog" aria-modal="true" aria-labelledby="week1Head" hidden>
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="st-band">
+      <div id="week1Head"><b class="lang-en">7-Day Achievement Unlocked!</b><b class="lang-zh" lang="zh-HK">達成 7 日理財成就！</b></div>
+      <button class="mclose" id="week1Close" type="button" aria-label="Close 7-day achievement prompt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="st-body">
+      <div class="week1-hero">
+        <span class="week1-badge"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-sym-buoy"/></svg><span class="lang-en">7-DAY ACHIEVEMENT REACHED</span><span class="lang-zh" lang="zh-HK">達成第 7 日成就</span></span>
+        <p class="lang-en">You reached the 7-day mark! Enter your <b>HSUHK school email</b> to record your achievement &amp; prize entry, and download your 3D Pass.</p>
+        <p class="lang-zh" lang="zh-HK">恭喜你完成 7 日海傍打卡！請輸入你嘅<b>恒大院校電郵</b>登記成就及領獎資格，並即刻下載 3D 紀念證書。</p>
+      </div>
+      <form class="claim-form" id="week1Form" novalidate>
+        <div class="fld">
+          <label for="week1Email"><span class="lang-en">HSUHK School Email* <span class="opt">(@hsu.edu.hk)</span></span><span class="lang-zh" lang="zh-HK">恒大院校電郵* <span class="opt">（@hsu.edu.hk）</span></span></label>
+          <div class="email-input-row">
+            <input id="week1Email" type="email" inputmode="email" maxlength="254" placeholder="you@hsu.edu.hk" autocomplete="email" spellcheck="false" required aria-required="true">
+            <button class="btn alt mini hsu-chip" id="week1HsuChip" type="button" title="Append @hsu.edu.hk">@hsu.edu.hk</button>
+          </div>
+        </div>
+        <div class="fld">
+          <label for="week1Name"><span class="lang-en">Nickname <span class="opt">(optional, printed on your 3D Pass)</span></span><span class="lang-zh" lang="zh-HK">暱稱 <span class="opt">（選填，印喺3D證書上）</span></span></label>
+          <input id="week1Name" type="text" maxlength="16" placeholder="e.g. Ming">
+        </div>
+        <div class="claim-acts">
+          <button class="btn teal" id="week1SubmitBtn" type="submit"><span class="lang-en">Save HSUHK Email</span><span class="lang-zh" lang="zh-HK">提交恒大電郵</span></button>
+          <button class="btn green" id="week1CertBtn" type="button" hidden><span class="lang-en">Download 3D Day-7 Pass</span><span class="lang-zh" lang="zh-HK">下載3D 7日證書</span></button>
+          <button class="btn alt mini" id="week1LaterBtn" type="button"><span class="lang-en">Later</span><span class="lang-zh" lang="zh-HK">稍後再填</span></button>
+        </div>
+      </form>
+      <p class="post-status" id="week1Status" role="status" aria-live="polite"></p>
+      <div class="drawer-foot">
+        <p class="lang-en">Your HSUHK email is kept strictly private, never displayed publicly, and used only to verify your 7-day achievement &amp; prize follow-up for the HSUHK Personal Finance Ambassador Programme 2026.</p>
+        <p class="lang-zh" lang="zh-HK">你嘅恒大院校電郵絕對保密，唔會公開顯示，僅用於恒生大學個人理財大使計劃 2026 記錄7日成就及聯絡領獎。</p>
       </div>
     </div>
   </div>

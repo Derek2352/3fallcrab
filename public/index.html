@@ -482,16 +482,17 @@
 </div>
 <div class="esec" data-s="3">
 <h4 id="infoHead" tabindex="-1">Join the leaderboard<span class="zh" lang="zh-HK">上排行榜</span></h4>
-<p class="esec-note">Add a nickname and an email to post your score and play for the prizes.<span class="zl" lang="zh-HK">填暱稱同電郵就可以上榜，爭取獎品。</span></p>
+<p class="esec-note">Add your nickname and email to post your score and see your result card.<span class="zl" lang="zh-HK">填寫暱稱同電郵並上榜，即可睇你嘅結果卡同爭取獎品。</span></p>
 <div class="namerow">
-<div class="fld"><label for="nickname">Nickname <span class="zh" lang="zh-HK">暱稱</span></label>
-<input id="nickname" maxlength="16" placeholder="No real names 唔好用真名" autocomplete="off"></div>
+<div class="fld"><label for="nickname">Nickname* <span class="zh" lang="zh-HK">暱稱*</span></label>
+<input id="nickname" maxlength="16" placeholder="No real names 唔好用真名" autocomplete="off" aria-required="true"></div>
 <div class="fld em"><label for="email">Email* <span class="opt">(Use your HSUHK email for prizes)</span><span class="zh" lang="zh-HK">電郵地址* (註：領獎請輸入院校電郵地址)</span></label>
-<input id="email" type="email" inputmode="email" maxlength="254" placeholder="you@hsu.edu.hk" autocomplete="email" spellcheck="false" aria-describedby="emailNote privacyNote"></div>
+<input id="email" type="email" inputmode="email" maxlength="254" placeholder="you@hsu.edu.hk" autocomplete="email" spellcheck="false" aria-required="true" aria-describedby="emailNote privacyNote"></div>
 <button class="btn teal" id="postBtn">Post score<span class="zh" lang="zh-HK">上榜</span></button>
 </div>
 <p class="post-status" id="postStatus" aria-live="polite"></p>
 <p class="email-note"><span id="emailNote">Top scorers each week and each month with an HSUHK email win prizes. Your email address is used only to contact winners and is never made public.<span class="zl" lang="zh-HK">每週及每月最高分並以院校電郵地址上榜的玩家可獲獎品。你的電郵地址只會用於聯絡得獎者，絕不會公開。</span></span> <span id="privacyNote">To access or correct your email address, please email <a href="mailto:team@3fallcrab.com">team@3fallcrab.com</a>.<span class="zl" lang="zh-HK">如需查閱或更正你的電郵地址，請電郵至 <a href="mailto:team@3fallcrab.com">team@3fallcrab.com</a>。</span></span></p>
+<p class="gate" id="postGate" aria-live="polite"></p>
 </div>
 <div class="esec" data-s="4">
 <h4 id="cardHead" tabindex="-1">Your result card<span class="zh" lang="zh-HK">你的結果卡</span></h4>
@@ -531,7 +532,7 @@
 </div>
 <script src="/assets/matter-0.19.0.min.d9be33d851.js"></script>
 <script src="/assets/prelude.552885b01c.js"></script>
-<script src="/assets/game.5fc51d7057.js"></script>
+<script src="/assets/game.77eb265b90.js"></script>
 <script src="/assets/intro.90d95fea3c.js"></script>
 </body>
 </html>

@@ -2457,7 +2457,7 @@ if (!GP.on || !S || $("endModal").hidden){ bar.textContent = ""; return; }
 const hints = {
 1: ["Right stick Scroll · A Next · B See tower", "右搖桿上下睇 · A 下一步 · B 睇座塔"],
 2: ["D-pad Move · A Select · LB / B Back · Start Next", "十字掣移動 · A 選擇 · LB／B 返回 · Start 下一步"],
-3: ["D-pad Move · A Keyboard/Post · LB / B Back · Start Skip/Card", "十字掣移動 · A 開鍵盤／上榜 · LB／B 返回 · Start 下一步"],
+3: ["D-pad Move · A Keyboard/Post · LB / B Back · Start Card", "十字掣移動 · A 開鍵盤／上榜 · LB／B 返回 · Start 下一步"],
 4: ["D-pad Move · A Press · B See tower · Start Play again", "十字掣移動 · A 確定 · B 睇座塔 · Start 再玩"],
 }[S.step] || null;
 if (!hints){ bar.textContent = ""; return; }
@@ -3957,10 +3957,11 @@ const surveyDone = () => !!S && S.quiz.every(Boolean) && !!S.habit;
 function stepButtons() {
 const n = S.step, next = $("stNext"), posted = !!S.posted;
 $("stBack").hidden = n === 1 || n === 4; next.hidden = n === 4; $("closeEnd").hidden = $("againBtn").hidden = n !== 4;
-next.disabled = n === 2 && !surveyDone();
-next.classList.toggle("alt", n === 3 && !posted);
-label(next, n === 3 ? (posted ? ["See my card", "睇結果卡"] : ["Skip posting", "唔上榜"]) : ["Next", "下一步"]);
+next.disabled = (n === 2 && !surveyDone()) || (n === 3 && !posted);
+next.classList.remove("alt");
+label(next, n === 3 ? ["See my card", "睇結果卡"] : ["Next", "下一步"]);
 $("surveyGate").textContent = n === 2 && !surveyDone() ? "Answer all 3 questions and pick a habit to go on. 答晒3題同揀一個習慣，先可以繼續。" : "";
+if ($("postGate")) $("postGate").textContent = n === 3 && !posted ? "Post your score with a nickname and email to see your result card. 請填暱稱同電郵並上榜，先可以睇結果卡。" : "";
 }
 function cancelPostHold(st = S) {
 if (!st || !st.holdWaiting) return;
@@ -4007,7 +4008,7 @@ if (IAB) img.src = await new Promise((res, rej) => { const fr = new FileReader()
 else { if (img._url) URL.revokeObjectURL(img._url); img._url = URL.createObjectURL(b); img.src = img._url; }
 } catch (e) { }
 }
-$("stNext").addEventListener("click", () => { if (S.step < 4 && !(S.step === 2 && !surveyDone())) setStep(S.step + 1); });
+$("stNext").addEventListener("click", () => { if (S.step < 4 && !(S.step === 2 && !surveyDone()) && !(S.step === 3 && !S.posted)) setStep(S.step + 1); });
 $("stBack").addEventListener("click", () => { if (S.step > 1) setStep(S.step - 1); });
 const POSTER_URL = (() => { try { return JSON.parse((document.querySelector('meta[name="tff-posters"]') || {}).content || "{}"); } catch (e) { return {}; } })();
 function posterFor(s) {
@@ -4482,7 +4483,7 @@ lab.append(inp, t); hb.appendChild(lab);
 });
 $("nickname").value = BOOTH ? "" : lsGet("tff_name", "");
 const live = apiAllowed && !apiGone && dbWritable;
-$("email").value = BOOTH ? "" : lsGet("tff_email", ""); emailError(false); $("email").closest(".fld").hidden = $("emailNote").closest(".email-note").hidden = !live;
+$("email").value = BOOTH ? "" : lsGet("tff_email", ""); emailError(false); $("email").closest(".fld").hidden = false; $("emailNote").closest(".email-note").hidden = false;
 $("postBtn").disabled = false; $("postBtn").removeAttribute("aria-disabled"); postLabel("Post score", "上榜");
 const ps = $("postStatus"); ps.className = "post-status";
 ps.textContent = live ? "Only your nickname and score will appear on the leaderboard. 排行榜只會顯示你的暱稱及分數。" : "Your score will be saved on this device only. 分數只會儲存在這部裝置。";
@@ -4698,13 +4699,13 @@ $("postBtn").addEventListener("click", async (ev) => {
 const st = S; if (st.posted || st.posting) return;
 if (ev && ev.isTrusted) st.holdRetries = 0;
 const ps = $("postStatus"), btn = $("postBtn"), em = $("email");
-const email = em.closest(".fld").hidden ? "" : em.value.trim(), nick = $("nickname");
+const email = em.value.trim(), nick = $("nickname");
 nick.classList.remove("bad"); nick.removeAttribute("aria-invalid");
 if (!$("nickname").value.trim()) {
 nick.classList.add("bad"); nick.setAttribute("aria-invalid", "true"); nick.focus(); ps.className = "post-status bad";
 ps.textContent = "Add a nickname to post your score. 請填暱稱先可以上榜。"; return;
 }
-if (!em.closest(".fld").hidden && (!email || email.length > 254 || !EMAIL_OK.test(email))) {
+if (!email || email.length > 254 || !EMAIL_OK.test(email)) {
 emailError(true); em.focus(); ps.className = "post-status bad";
 ps.textContent = email ? "That email doesn't look right. Please check it. 電郵地址好似唔啱，請再檢查。" : "Add your email to post (use your HSUHK email for prizes). 請填電郵地址先可以上榜（註：領獎請輸入院校電郵地址）。";
 return;

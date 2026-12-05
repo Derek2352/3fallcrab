@@ -830,6 +830,23 @@ body[data-lang="zh"] .subh{font-family:var(--f-zh);letter-spacing:.04em;text-tra
 .rm-block{padding-bottom:15px;margin-bottom:15px;border-bottom:1.5px dashed rgb(var(--rule-rgb) / .30)}
 .rm-block:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
 
+/* 3-Stage Achievement Ladder inside Field Guide Sheet */
+.stage-ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.stage-pill{
+  padding:7px 8px;border-radius:3px 5px 4px 4px;
+  background-color:var(--card);color:var(--ink-2);
+  box-shadow:var(--cut-sm), 1px 2px 0 var(--edge);
+  display:flex;flex-direction:column;gap:2px;
+}
+.stage-pill .st-tag{font-family:var(--f-serif);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.stage-pill b{font-family:var(--f-display);font-size:12px;line-height:1.15;color:var(--ink)}
+body[data-lang="zh"] .stage-pill b{font-family:var(--f-zh);font-size:12.5px}
+.stage-pill small{font-family:var(--f-serif);font-style:italic;font-size:11px;font-weight:700;color:var(--ink-2)}
+.stage-pill.active{background-color:var(--gold-bg);color:var(--gold-fg);box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.2px var(--accent), 1px 2px 0 var(--edge)}
+.stage-pill.active .st-tag,.stage-pill.active b,.stage-pill.active small{color:var(--gold-fg)}
+.stage-pill.done{background-color:var(--good-bg);color:var(--good-fg);box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.2px var(--sage), 1px 2px 0 var(--edge)}
+.stage-pill.done .st-tag,.stage-pill.done b,.stage-pill.done small{color:var(--good-fg)}
+
 /* 14-Day Interactive Paper Stamp Grid inside Field Guide Sheet */
 .sprint-track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .sprint-node{margin:0;padding:0}
@@ -845,6 +862,7 @@ body[data-lang="zh"] .subh{font-family:var(--f-zh);letter-spacing:.04em;text-tra
 .sprint-chip:hover{transform:translateY(-1px)}
 .sprint-chip:active{transform:translate(1px,2px);box-shadow:var(--cut-sm)}
 .sprint-chip b{font-style:italic;font-size:12.5px;line-height:1;white-space:nowrap}
+.sprint-chip.stage-mark{box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.3px var(--teal), 1px 2px 0 var(--edge)}
 .sprint-chip.done{background-color:var(--good-bg);color:var(--good-fg);box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1px var(--sage), 1px 2px 0 var(--edge)}
 .sprint-chip.next{background-color:var(--gold-bg);color:var(--gold-fg);box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1px var(--accent), 1px 2px 0 var(--edge)}
 
@@ -865,6 +883,11 @@ body[data-sky="night"] .inf-track i{background-color:#83E5DC}
   color:var(--gold-fg);
   box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1px var(--accent), 1px 2px 0 var(--edge);
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.finisher-bar.stage1{
+  background-color:var(--shield-bg);
+  color:var(--shield-fg);
+  box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.2px var(--teal), 1px 2px 0 var(--edge);
 }
 .finisher-bar b{display:flex;align-items:center;gap:5px;font-family:var(--f-display);font-size:13.5px}
 .finisher-bar small{display:block;font-size:12px}
@@ -966,6 +989,22 @@ body[data-sky="night"] .av-opt[aria-checked="true"]{
 .av-opt[aria-checked="true"] small{color:var(--shield-fg)}
 
 .claim-form{display:grid;gap:9px}
+.week1-hero{
+  margin-bottom:13px;padding:12px 14px;border-radius:3px 5px 4px 4px;
+  background-color:var(--shield-bg);color:var(--shield-fg);
+  box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.2px var(--teal), 1px 2px 0 var(--edge);
+  display:grid;gap:6px;
+}
+.week1-badge{
+  display:inline-flex;align-items:center;gap:6px;width:fit-content;
+  font-family:var(--f-serif);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--shield-fg);
+}
+.week1-hero p{margin:0;font-size:13px;line-height:1.45;color:var(--shield-fg)}
+.week1-hero p.lang-zh{font-family:var(--f-zh)}
+.email-input-row{display:flex;gap:8px;align-items:stretch}
+.email-input-row input{flex:1 1 auto;min-width:0}
+.hsu-chip{flex:0 0 auto;white-space:nowrap;font-family:"Courier New",ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
 .fld{display:flex;flex-direction:column;gap:4px}
 .fld label{font-size:12.5px;font-weight:700;color:var(--ink)}
 .fld label .opt,.fld label .zh{font-weight:400;color:var(--ink-2)}

@@ -541,8 +541,21 @@ $("streakNum").textContent = String(shownStreak);
 $("shieldNum").textContent = String(p.shields || 0);
 $("hudFloor").textContent = floorLabelFor(days);
 $("hudTotal").textContent = t(`Day ${days}`, `第 ${days} 日`);
-$("hudMode").textContent = days >= 14 ? t("Infinite Keep", "無限擴建") : t("Starter Sprint", "14日新手衝刺");
+$("hudMode").textContent = days >= 14
+? t("Infinite Keep", "無限擴建")
+: days >= 7
+? t("7-Day Achieved · Bonus Sprint", "已達7日成就 · 進階擴建")
+: t("7-Day Achievement Goal", "7日成就目標");
 $("hudBest").textContent = t(`Best ${p.bestStreak || 0}d`, `最佳 ${p.bestStreak || 0} 日`);
+const sp1 = $("stagePill1"), sp2 = $("stagePill2"), sp3 = $("stagePill3");
+if (sp1 && sp2 && sp3) {
+sp1.className = "stage-pill" + (days >= 7 ? " done" : " active");
+sp2.className = "stage-pill" + (days >= 14 ? " done" : days >= 7 ? " active" : "");
+sp3.className = "stage-pill" + (days >= 15 ? " done" : days >= 14 ? " active" : "");
+$("stageProg1").textContent = days >= 7 ? t("Achieved!", "已達成！") : t(`${days} / 7d`, `${days} / 7日`);
+$("stageProg2").textContent = days >= 14 ? t("Achieved!", "已達成！") : t(`${Math.min(14, days)} / 14d`, `${Math.min(14, days)} / 14日`);
+$("stageProg3").textContent = days >= 15 ? t(`Day ${days}`, `第 ${days} 日`) : t("Day 15+", "第 15 日+");
+}
 $("sprintProg").textContent = `${Math.min(14, days)} / 14`;
 const nodes = [];
 for (let i = 1; i <= 14; i++) {
@@ -550,7 +563,7 @@ const li = document.createElement("li");
 li.className = "sprint-node";
 const btn = document.createElement("button");
 btn.type = "button";
-btn.className = "sprint-chip" + (i <= days ? " done" : i === days + 1 ? " next" : "");
+btn.className = "sprint-chip" + (i <= days ? " done" : i === days + 1 ? " next" : "") + (i === 7 || i === 14 ? " stage-mark" : "");
 const m = D.milestoneFor(i);
 btn.title = t(m.en, m.zh);
 btn.setAttribute("aria-label", t(`Day ${i}: ${m.en}, inspect in 3D`, `第${i}日：${m.zh}，近睇3D模型`));
@@ -587,31 +600,54 @@ $("infFill").style.width = pct + "%";
 $("infBar").hidden = true;
 }
 const finBar = $("finisherBanner");
-if (days >= 14) {
+const finIco = $("finisherIco");
+if (days >= 7) {
 finBar.hidden = false;
-$("finisherSub").textContent = p.claimedAt
-? t("Entry saved! Download your 3D 14-Day Commemorative Pass anytime.", "登記已儲存！隨時可下載你嘅3D 14日完成證書。")
-: t("Claim your 3D 14-Day Commemorative Pass & optional finisher prize registration.", "領取3D 14日紀念證書及登記完成獎賞（選填）。");
+finBar.classList.toggle("stage1", days < 14);
+if (finIco) finIco.setAttribute("href", days >= 14 ? "#ico-sym-cap" : "#ico-sym-buoy");
+$("finisherTitle").textContent = days >= 14
+? t("14-Day Skyline Complete! (7-Day Achieved)", "14日5樓完工！（已達7日成就）")
+: t("7-Day Achievement Unlocked!", "達成7日理財成就！");
+$("finisherSub").textContent = p.hasEmail
+? t("HSUHK email saved! Download your 3D Commemorative Pass anytime & keep growing.", "已登記恒大電郵！隨時下載3D紀念證書，繼續擴建海傍。")
+: t("Enter your HSUHK school email for achievement & prize follow-up, and download your 3D Pass!", "輸入恒大院校電郵登記成就及領獎，並下載你嘅3D紀念證書！");
 $("certBtn").hidden = false;
-$("claimLockNote").textContent = p.claimedAt
-? t("Your Day-14 Sprint finish is registered! You can update your details or download your 3D pass below.", "你已完成14日衝刺登記！隨時可更新資料或下載3D紀念證書。")
-: t("Unlocked! Leave an optional nickname & email for finisher follow-up, or download your 3D pass right away.", "已解鎖！歡迎填寫暱稱同電郵登記完成獎賞，或即刻下載3D證書。");
+$("certBtnEn").textContent = days >= 14 ? `Download 3D Day-${days} Pass` : "Download 3D Day-7 Pass";
+$("certBtnZh").textContent = days >= 14 ? `下載3D ${days}日證書` : "下載3D 7日成就證書";
+$("claimLockNote").textContent = p.hasEmail
+? t("Your 7-day achievement & HSUHK email are saved! Update your details or download your 3D pass below.", "你已完成7日成就及恒大電郵登記！隨時可更新資料或下載3D紀念證書。")
+: t("7-Day Achievement unlocked! Enter your HSUHK school email for prize follow-up & download your 3D pass below.", "已達成7日成就！請輸入恒大院校電郵登記領獎，並於下方下載3D紀念證書。");
 } else {
 finBar.hidden = true;
+finBar.classList.remove("stage1");
 $("certBtn").hidden = true;
 $("claimLockNote").textContent = t(
-"Complete 14 check-in days to unlock your 3D Commemorative Pass & finisher entry!",
-"累積滿14日打卡即可領取3D紀念證書同登記完成獎賞！",
+"Complete 7 check-in days to unlock your 7-Day Achievement, enter your HSUHK email & download your 3D pass!",
+"累積滿7日打卡即可解鎖7日成就、填寫恒大電郵登記領獎及下載3D證書！",
 );
+}
+const week1Btn = $("week1EmailBtn");
+if (week1Btn) week1Btn.hidden = !(days >= 7 && !p.hasEmail);
+const openClaimBtn = $("openClaimBtn");
+if (openClaimBtn) {
+const needHsu = days >= 7 && !p.hasEmail;
+openClaimBtn.querySelector(".lang-en").textContent = needHsu ? "Enter HSUHK Email" : "Open Passbook";
+openClaimBtn.querySelector(".lang-zh").textContent = needHsu ? "填寫恒大電郵" : "打開證書";
 }
 const log = todayLog();
 const q = (log && D.questionById(log.qid)) || D.pickQuestion(uid, days, state.today, (state.logs || []).map((l) => l.qid));
 curQ = q;
 const dayNum = log && (log.status === "direct" || log.status === "rescued") ? log.day_num : days + 1;
-$("qSlate").textContent = dayNum <= 14
-? t(`DAY ${String(dayNum).padStart(2, "0")} · 14`, `第 ${dayNum} / 14 日`)
+$("qSlate").textContent = dayNum <= 7
+? t(`DAY ${String(dayNum).padStart(2, "0")} / 07`, `第 ${dayNum} / 7 日`)
+: dayNum <= 14
+? t(`DAY ${String(dayNum).padStart(2, "0")} · BONUS`, `第 ${dayNum} 日 · 進階`)
 : t(`DAY ${dayNum} · INFINITE`, `第 ${dayNum} 日 · 無限模式`);
-$("qSlateZh").textContent = dayNum <= 14 ? `14日新手衝刺 · 第${dayNum}日打卡` : `無限擴建 · 第${dayNum}日打卡`;
+$("qSlateZh").textContent = dayNum <= 7
+? `7日成就衝刺 · 第${dayNum}日打卡`
+: dayNum <= 14
+? `進階14日海傍 · 第${dayNum}日打卡`
+: `無限擴建 · 第${dayNum}日打卡`;
 $("qDateChip").textContent = state.today;
 const cat = D.CATEGORIES[q.cat] || D.CATEGORIES.spend;
 const catEl = $("qCat");
@@ -765,10 +801,10 @@ if (status === "skipped") {
 const entry = { day_date: today, day_num: (p.totalDays || 0) + 1, qid, first_pick: firstPick, status: "skipped", shield_saved: 0, streak_after: p.streak || 0 };
 state.logs = [entry, ...(state.logs || []).filter((l) => l.day_date !== today)];
 saveLocal();
-return { shieldSaved: 0, earnedShield: 0, sprintJustDone: false };
+return { shieldSaved: 0, earnedShield: 0, week1JustDone: false, sprintJustDone: false };
 }
 if (existing && (existing.status === "direct" || existing.status === "rescued")) {
-return { shieldSaved: 0, earnedShield: 0, sprintJustDone: false };
+return { shieldSaved: 0, earnedShield: 0, week1JustDone: false, sprintJustDone: false };
 }
 let streak = 1, shieldSaved = 0, shields = p.shields || 0;
 if (p.lastDate) {
@@ -791,7 +827,12 @@ if (p.totalDays >= 14 && !p.sprintDoneAt) p.sprintDoneAt = new Date().toISOStrin
 const entry = { day_date: today, day_num: p.totalDays, qid, first_pick: existing ? existing.first_pick : firstPick, status, shield_saved: shieldSaved, streak_after: streak };
 state.logs = [entry, ...(state.logs || []).filter((l) => l.day_date !== today)];
 saveLocal();
-return { shieldSaved, earnedShield, sprintJustDone: prevTotal < 14 && p.totalDays >= 14 };
+return {
+shieldSaved,
+earnedShield,
+week1JustDone: prevTotal < 7 && p.totalDays >= 7,
+sprintJustDone: prevTotal < 14 && p.totalDays >= 14,
+};
 }
 async function submitCheckin(firstPick, status) {
 if (!curQ) return;
@@ -826,13 +867,14 @@ $("shieldNotice").hidden = true;
 } else {
 const days = state.profile.totalDays;
 const m = D.milestoneFor(days);
-const isSpecial = res.sprintJustDone || res.earnedShield || days === 7 || days === 14 || D.PIER_MILESTONES.some((x) => x.day === days && days > 14);
+const week1Done = Boolean(res.week1JustDone || (localRes.week1JustDone && days === 7));
+const isSpecial = res.sprintJustDone || week1Done || res.earnedShield || days === 7 || days === 14 || D.PIER_MILESTONES.some((x) => x.day === days && days > 14);
 if (res.sprintJustDone) sfx("sprint14");
 else if (isSpecial) sfx("milestone");
 else if (status === "rescued") sfx("rescueBloom");
 else sfx("yesBloom");
 if (res.shieldSaved) setTimeout(() => sfx("shieldCatch"), 380);
-setMood(res.sprintJustDone ? "proud" : "happy", 3400);
+setMood(res.sprintJustDone || week1Done ? "proud" : "happy", 3400);
 if (stage && typeof stage.celebrate === "function") {
 try {
 stage.celebrate(
@@ -844,11 +886,14 @@ res.sprintJustDone ? "sprint14"
 } catch {}
 }
 addStamp(
-res.sprintJustDone ? "14 DAYS COMPLETE!" : (status === "rescued" ? "60s FIX COMPLETE" : "CHECKED IN"),
-res.sprintJustDone ? "14日衝刺完成！" : (status === "rescued" ? "60秒補救打卡！" : "今日打卡成功！"),
-res.sprintJustDone ? "gold" : "good",
+res.sprintJustDone ? "14-DAY SKYLINE!" : week1Done ? "7-DAY ACHIEVEMENT!" : (status === "rescued" ? "60s FIX COMPLETE" : "CHECKED IN"),
+res.sprintJustDone ? "14日5樓完工！" : week1Done ? "達成7日理財成就！" : (status === "rescued" ? "60秒補救打卡！" : "今日打卡成功！"),
+res.sprintJustDone || week1Done ? "gold" : "good",
 );
-sayTalk(`Unlocked Day ${days}: ${m.en}`, `解鎖第${days}日：${m.zh}`);
+sayTalk(
+week1Done ? "7-Day Achievement unlocked! Enter your HSUHK email & download your 3D Pass." : `Unlocked Day ${days}: ${m.en}`,
+week1Done ? "達成7日成就！輸入恒大電郵登記領獎並下載你嘅3D證書。" : `解鎖第${days}日：${m.zh}`,
+);
 const notes = [];
 if (res.shieldSaved) {
 notes.push(t(
@@ -864,6 +909,13 @@ notes.push(t(
 }
 $("shieldNotice").textContent = notes.join(" ");
 $("shieldNotice").hidden = !notes.length;
+if (week1Done && !state.profile.hasEmail) {
+setTimeout(() => {
+if (!activeModal && state.profile.totalDays >= 7 && !state.profile.hasEmail) {
+openWeek1Prompt();
+}
+}, 900);
+}
 }
 renderAll();
 }
@@ -1090,9 +1142,21 @@ if (ev.key === "ArrowUp") { ev.preventDefault(); stage.nudgeOrbit(0, -0.14); ret
 if (ev.key === "ArrowDown") { ev.preventDefault(); stage.nudgeOrbit(0, 0.14); return; }
 }
 });
-for (const [mId, cId] of [["logModal", "logClose"], ["remindModal", "remindClose"], ["syncModal", "syncClose"]]) {
+for (const [mId, cId] of [["logModal", "logClose"], ["remindModal", "remindClose"], ["syncModal", "syncClose"], ["week1Modal", "week1Close"]]) {
 $(cId).addEventListener("click", () => closeModal());
 $(mId).addEventListener("click", (ev) => { if (ev.target === $(mId)) closeModal(); });
+}
+function isHsuEmail(raw) {
+return /^[^\s@<>()[\]\\,;:"]{1,64}@(?:[a-z0-9-]+\.)*hsu\.edu\.hk$/i.test(String(raw || "").trim());
+}
+function openWeek1Prompt(opener) {
+if (!$("week1Name").value && state.profile.name) $("week1Name").value = state.profile.name;
+if (!$("week1Email").value && lsRaw(LS.email)) $("week1Email").value = lsRaw(LS.email);
+$("week1Status").textContent = "";
+$("week1Status").className = "post-status";
+$("week1CertBtn").hidden = !state.profile.hasEmail;
+openModal("week1Modal", opener);
+setTimeout(() => { try { $("week1Email").focus({ preventScroll: true }); } catch {} }, 40);
 }
 function renderLogSheet() {
 const logs = state.logs || [], days = state.profile.totalDays || 0;
@@ -1152,7 +1216,62 @@ openModal("syncModal", $("syncBtn"));
 });
 $("openClaimBtn").addEventListener("click", () => {
 closeModal(true);
+if ((state.profile.totalDays || 0) >= 7 && !state.profile.hasEmail) {
+openWeek1Prompt($("logBtn"));
+} else {
 $("syncBtn").click();
+}
+});
+$("week1EmailBtn").addEventListener("click", () => openWeek1Prompt($("week1EmailBtn")));
+$("week1LaterBtn").addEventListener("click", () => closeModal());
+$("week1CertBtn").addEventListener("click", () => $("certBtn").click());
+$("week1HsuChip").addEventListener("click", () => {
+const inp = $("week1Email");
+const cur = inp.value.trim();
+const local = cur.includes("@") ? cur.slice(0, cur.indexOf("@")) : cur;
+inp.value = (local || "") + "@hsu.edu.hk";
+inp.focus();
+if (!local) try { inp.setSelectionRange(0, 0); } catch {}
+});
+$("week1Form").addEventListener("submit", async (ev) => {
+ev.preventDefault();
+const email = $("week1Email").value.trim();
+const name = $("week1Name").value.trim();
+if (!isHsuEmail(email)) {
+sfx("nope");
+$("week1Status").textContent = t(
+"Please enter your HSUHK school email ending in @hsu.edu.hk.",
+"請輸入以 @hsu.edu.hk 結尾嘅恒大院校電郵。",
+);
+$("week1Status").className = "post-status bad";
+$("week1Email").focus();
+return;
+}
+$("week1SubmitBtn").setAttribute("aria-disabled", "true");
+try {
+const srv = await apiPost({ action: "claim", name, email, claim: true });
+lsRawSet(LS.email, email);
+$("claimEmail").value = email;
+if (name) $("claimName").value = name;
+if (srv.profile) state.profile = srv.profile;
+saveLocal();
+renderAll();
+sfx("done");
+$("week1CertBtn").hidden = false;
+$("week1Status").textContent = t(
+"HSUHK email saved! Your 7-Day Achievement is recorded — download your 3D Pass below.",
+"已儲存恒大院校電郵！7日成就已記錄，立即下載你嘅3D證書。",
+);
+$("week1Status").className = "post-status ok";
+} catch (e) {
+sfx("nope");
+$("week1Status").textContent = e.code === "bad_email"
+? t("That HSUHK email does not look valid.", "請檢查恒大電郵格式。")
+: t("Could not save right now — try again shortly.", "暫時未能儲存，請稍後再試。");
+$("week1Status").className = "post-status bad";
+} finally {
+$("week1SubmitBtn").removeAttribute("aria-disabled");
+}
 });
 $("icsDownloadBtn").addEventListener("click", () => {
 sfx("done");
@@ -1275,9 +1394,9 @@ if (srv.profile) state.profile = srv.profile;
 saveLocal();
 renderAll();
 sfx("done");
-$("claimStatus").textContent = state.profile.totalDays >= 14
-? t("Saved & Day-14 Sprint claimed! You can download your 3D pass below.", "已儲存並完成登記！可於下方下載你嘅3D證書。")
-: t("Preferences saved! Keep checking in toward Day 14.", "已儲存資料！繼續向14日進發。");
+$("claimStatus").textContent = state.profile.totalDays >= 7
+? t("Saved & 7-Day Achievement recorded! You can download your 3D pass below.", "已儲存並完成7日成就登記！可於下方下載你嘅3D證書。")
+: t("Preferences saved! Keep checking in toward the 7-day mark.", "已儲存資料！繼續向第7日進發。");
 $("claimStatus").className = "post-status ok";
 } catch (e) {
 sfx("nope");
@@ -1376,13 +1495,14 @@ g.moveTo(nx + nw, ty); g.lineTo(nx + nw - 9, ty);
 g.stroke();
 }
 g.restore();
+const isStage2 = (state.profile.totalDays || 0) >= 14;
 const bx = nx + 24, by = ny + 26, bw = nw - 48, bh = 148;
 paperDrop(bx, by, bw, bh, [5, 7, 6, 7], [
 [8, 10, 4, 0.08],
 [4, 6, 1, 0.14],
 [2, 3, 0, 0.22],
 ]);
-g.fillStyle = "#A43E1A";
+g.fillStyle = isStage2 ? "#A43E1A" : "#0F5D57";
 g.beginPath();
 g.roundRect(bx, by, bw, bh, [4, 6, 5, 6]);
 g.fill();
@@ -1406,7 +1526,13 @@ g.fillStyle = "#FBF6EA";
 g.font = '800 36px "Gluten",Georgia,serif';
 g.fillText("3 FALL CRAB · HARBOUR KEEP", 540, by + 56);
 g.font = '700 24px Georgia,"LXGW WenKai TC","Noto Sans HK",serif';
-g.fillText(t("STARTER SPRINT · 14-DAY HARBOUR ATLAS", "14日理財衝刺 · 海傍小天地紀念冊"), 540, by + 108);
+g.fillText(
+isStage2
+? t("14-DAY SKYLINE · HARBOUR ATLAS", "14日5樓天台 · 海傍紀念冊")
+: t("7-DAY ACHIEVEMENT · HARBOUR ATLAS", "7日理財成就 · 海傍紀念冊"),
+540,
+by + 108,
+);
 let snapUrl = "";
 if (stage && typeof stage.snapshot === "function") {
 try { snapUrl = await Promise.resolve(stage.snapshot(800, 600)); } catch {}
@@ -1515,7 +1641,7 @@ g.fillStyle = "rgba(164,45,28,0.90)";
 g.textAlign = "center";
 g.textBaseline = "middle";
 g.font = '700 22px "LXGW WenKai TC","Noto Sans HK",serif';
-g.fillText("海傍印記", 0, -10);
+g.fillText(isStage2 ? "海傍印記" : "七日成就", 0, -10);
 g.font = 'italic 700 18px Georgia,serif';
 g.fillText(`DAY ${p.totalDays}`, 0, 17);
 g.restore();

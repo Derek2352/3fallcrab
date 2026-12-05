@@ -626,8 +626,13 @@ test("A11y 3: #cardModal flip aria-labelledby & ocPowerRow sync, #offerModal, #r
     await boothCtx.evalJs("document.querySelector('#habits input[type=radio]').click()");
     await boothCtx.click("#stNext");
     await boothCtx.waitFor(() => document.querySelector("#endModal .statement").dataset.step === "3");
-    await boothCtx.click("#stNext");
-    await boothCtx.waitFor(() => document.querySelector("#endModal .statement").dataset.step === "4");
+    assert.equal(await boothCtx.evalJs("document.getElementById('stNext').disabled"), true);
+    await boothCtx.evalJs(`(() => {
+      document.getElementById('nickname').value = 'BoothCrab';
+      document.getElementById('email').value = 'booth@example.com';
+    })()`);
+    await boothCtx.click("#postBtn");
+    await boothCtx.waitFor(() => document.querySelector("#endModal .statement").dataset.step === "4", 6000);
 
     // #againBtn -> #pickModal -> Escape -> restores #endModal & #againBtn
     await boothCtx.evalJs("document.getElementById('againBtn').focus()");

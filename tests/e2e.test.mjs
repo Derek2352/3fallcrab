@@ -380,12 +380,23 @@ test("E2E 3: full gameplay -> pause/resume -> Life Event -> 3-min end -> 4-step 
     await ctx.waitFor(() => document.getElementById("nickname").getClientRects().length > 0);
     const mailCopy = await ctx.evalJs(`({
       label: document.querySelector('label[for="email"]')?.textContent || "",
-      note: document.getElementById('emailNote')?.textContent || ""
+      note: document.getElementById('emailNote')?.textContent || "",
+      nextDisabled: document.getElementById('stNext').disabled,
+      gate: document.getElementById('postGate')?.textContent || ""
     })`);
     assert.ok(mailCopy.label.includes("電郵地址* (註：領獎請輸入院校電郵地址)"), "Missing email label copy: " + mailCopy.label);
     assert.ok(mailCopy.note.includes("院校電郵地址"), "Missing email note copy: " + mailCopy.note);
+    assert.equal(mailCopy.nextDisabled, true, "Step 3 #stNext must be disabled until score is posted");
+    assert.ok(mailCopy.gate.includes("電郵"), "Missing Step 3 compulsory post gate note: " + mailCopy.gate);
+    // Posting without email must fail and keep #stNext disabled
     await ctx.evalJs(`(() => {
       document.getElementById('nickname').value = 'E2ETester';
+      document.getElementById('email').value = '';
+    })()`);
+    await ctx.click("#postBtn");
+    assert.equal(await ctx.evalJs("document.getElementById('email').getAttribute('aria-invalid')"), "true");
+    assert.equal(await ctx.evalJs("document.getElementById('stNext').disabled"), true);
+    await ctx.evalJs(`(() => {
       document.getElementById('email').value = 'e2e@example.com';
     })()`);
     await ctx.click("#postBtn");
@@ -784,8 +795,9 @@ test("E2E 7: skipping Step 3 cancels pending 429 post auto-retry timer without g
     await ctx.click("#postBtn");
     await ctx.waitFor(() => window.__boardPostCalls === 1 && /On hold/.test(document.getElementById("postBtn").textContent), 4000);
 
-    await ctx.click("#stNext"); // Skip posting while 429 countdown is armed
-    await ctx.waitFor(() => document.querySelector("#endModal .statement").dataset.step === "4", 4000);
+    assert.equal(await ctx.evalJs("document.getElementById('stNext').disabled"), true, "Cannot skip Step 3 before posting");
+    await ctx.click("#stBack"); // Leave Step 3 back to Step 2 while 429 countdown is armed
+    await ctx.waitFor(() => document.querySelector("#endModal .statement").dataset.step === "2", 4000);
 
     await new Promise((r) => setTimeout(r, 2600));
     const afterWait = await ctx.evalJs(`({
@@ -794,7 +806,7 @@ test("E2E 7: skipping Step 3 cancels pending 429 post auto-retry timer without g
       modalHidden: document.getElementById("endModal").hidden,
     })`);
     assert.equal(afterWait.calls, 1, "Leaving Step 3 must cancel pending 429 retry timer");
-    assert.equal(afterWait.step, "4");
+    assert.equal(afterWait.step, "2");
     assert.equal(afterWait.modalHidden, false);
     assert.deepEqual(ctx.errors, [], "Unexpected retry-cancel errors: " + ctx.errors.join(" | "));
   } finally {

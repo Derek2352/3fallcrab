@@ -129,6 +129,9 @@ function createDailyAudioSandbox({ storedMuted = null, hasAudioContext = true } 
 test("daily-content schema: 40 unique questions, sequential Days 1-14, valid items, infinite milestones", () => {
   const D = globalThis.TFF_DAILY;
   assert.ok(D && Array.isArray(D.QUESTIONS));
+  assert.equal(D.STAGE1_DAYS, 7);
+  assert.equal(D.SPRINT_DAYS, 14);
+  assert.ok(Array.isArray(D.STAGES) && D.STAGES[0].day === 7 && D.STAGES[1].day === 14);
   assert.equal(D.QUESTIONS.length, 40);
   const ids = new Set();
   const itemIds = collectItemIds();
@@ -287,7 +290,23 @@ test("daily API lifecycle: init, direct/rescue/skip check-in, 7-day shield, miss
       const q = globalThis.TFF_DAILY.QUESTIONS[day - 1];
       const r = await (await postDaily({ action: "checkin", uid, key, qid: q.id, firstPick: q.good, status: "direct" })).json();
       assert.equal(r.profile.totalDays, day);
-      if (day === 7) assert.equal(r.earnedShield, 1);
+      if (day === 7) {
+        assert.equal(r.earnedShield, 1);
+        assert.equal(r.week1JustDone, true);
+        // Day-7 achievement & HSUHK school email claim works immediately at the 7-day mark
+        const claim7 = await (await postDaily({ action: "claim", uid, key, name: "=CMD()", email: "s234567@hsu.edu.hk", claim: true })).json();
+        assert.equal(claim7.ok, true);
+        assert.equal(claim7.profile.hasEmail, true);
+        assert.equal(claim7.profile.email, undefined);
+        assert.ok(claim7.profile.claimedAt, "Day-7 claim should stamp claimedAt");
+        const adm7 = await (await callApi("/api/admin/daily?filter=finishers", { headers: AUTH })).json();
+        assert.equal(adm7.overview.finishers7, 1);
+        assert.equal(adm7.finishers.length, 1);
+        assert.equal(adm7.finishers[0].email, "s234567@hsu.edu.hk");
+        assert.equal(adm7.filteredTotal, 1, "finishers filter should include 7-day achievers");
+      } else {
+        assert.equal(r.week1JustDone, false);
+      }
       if (day === 14) {
         assert.equal(r.earnedShield, 1);
         assert.equal(r.profile.shields, 2);
@@ -352,9 +371,11 @@ test("daily API lifecycle: init, direct/rescue/skip check-in, 7-day shield, miss
     const adm = await (await callApi("/api/admin/daily", { headers: AUTH })).json();
     assert.equal(adm.ok, true);
     assert.equal(adm.overview.starters, 1);
+    assert.equal(adm.overview.finishers7, 1);
     assert.equal(adm.overview.finishers14, 1);
     assert.equal(adm.overview.beyond14, 1);
-    assert.equal(adm.finishers[0].email, "finisher@example.com");
+    assert.equal(adm.finishers[0].email, "s234567@hsu.edu.hk");
+    assert.equal(adm.funnel.find((f) => f.day === 7).users, 1);
     assert.equal(adm.funnel.find((f) => f.day === 14).users, 1);
 
     const csvUsers = await (await callApi("/api/admin/daily-export?kind=users", { headers: AUTH })).text();
@@ -467,9 +488,7 @@ async function measureSnapshotVariance(ctx, w = 240, h = 240) {
   })()`);
 }
 
-async function seedDay14User(baseUrl, store) {
-  const uid = "day14e2euser0123456789ab";
-  const key = "day14_e2e_secret_key_for_test_01";
+async function seedDayUser(baseUrl, store, targetDays, uid, key) {
   const post = async (body) => {
     const r = await fetch(`${baseUrl}/api/daily`, {
       method: "POST",
@@ -490,7 +509,7 @@ async function seedDay14User(baseUrl, store) {
   const userRow = await store.prepare("SELECT id FROM daily_users WHERE uid = ?1").bind(uid).first();
   const userId = userRow.id;
 
-  for (let day = 1; day <= 14; day++) {
+  for (let day = 1; day <= targetDays; day++) {
     if (day > 1) {
       await store.prepare("UPDATE daily_users SET last_date = ?1 WHERE uid = ?2").bind(yesterday, uid).run();
       await store.prepare("UPDATE daily_logs SET day_date = ?1 WHERE user_id = ?2 AND day_date = ?3").bind(shiftDate(today, -day), userId, today).run();
@@ -500,6 +519,10 @@ async function seedDay14User(baseUrl, store) {
     assert.equal(r.profile.totalDays, day);
   }
   return { uid, key, syncCode: init.syncCode };
+}
+
+async function seedDay14User(baseUrl, store) {
+  return seedDayUser(baseUrl, store, 14, "day14e2euser0123456789ab", "day14_e2e_secret_key_for_test_01");
 }
 
 test("E2E 1 (Mobile 390x844): full-screen 3D, swipe orbit, 60s Forest focus ring, skip -> late rescue, DailyAudio, Day/Dusk/Night contrast & AXTree modals", async () => {
@@ -696,7 +719,55 @@ test("E2E 2 (Desktop 1280x800): Day-14 sync restore, claim & 3D snapshot pass, 3
     assert.ok(deskLayout.scrollH <= deskLayout.innerH + 2, `desktop vertical overflow: ${deskLayout.scrollH} > ${deskLayout.innerH}`);
     assert.ok(deskLayout.canvasW >= 1279 && deskLayout.canvasH >= 799, `desktop 3D canvas must fill viewport: ${deskLayout.canvasW}x${deskLayout.canvasH}`);
 
-    // Restore seeded Day-14 user via Sync Code inside #syncModal
+    // First verify Stage 1 (7-Day Achievement) live check-in + auto HSUHK school email prompt
+    const seeded6 = await seedDayUser(srv.baseUrl, srv.store, 6, "day06e2euser0123456789ab", "day06_e2e_secret_key_for_test_01");
+    // Backdate Day 6 log & last_date to yesterday so Day 7 check-in triggers live
+    const d6Row = await srv.store.prepare("SELECT id, last_date FROM daily_users WHERE uid = ?1").bind(seeded6.uid).first();
+    const [sy, sm, sd] = d6Row.last_date.split("-").map(Number);
+    const yestIso = new Date(Date.UTC(sy, sm - 1, sd - 1)).toISOString().slice(0, 10);
+    await srv.store.prepare("UPDATE daily_users SET last_date = ?1 WHERE id = ?2").bind(yestIso, d6Row.id).run();
+    await srv.store.prepare("UPDATE daily_logs SET day_date = ?1 WHERE user_id = ?2 AND day_date = ?3").bind(yestIso, d6Row.id, d6Row.last_date).run();
+
+    await ctx.click("#syncBtn");
+    await ctx.waitFor(() => !document.getElementById("syncModal").hidden);
+    await ctx.evalJs(`document.getElementById("restoreInput").value = ${JSON.stringify(seeded6.syncCode)}`);
+    await ctx.click("#restoreBtn");
+    await ctx.waitFor(() => document.getElementById("hudTotal").textContent === "Day 6");
+    await ctx.pressKey("Escape", "Escape", 27);
+    await ctx.waitFor(() => document.getElementById("syncModal").hidden);
+
+    // Complete Day 7 live -> auto-opens #week1Modal prompting for HSUHK school email
+    const d7Good = globalThis.TFF_DAILY.QUESTIONS[6].good;
+    await ctx.click(d7Good === "yes" ? "#btnYes" : "#btnNo");
+    await ctx.waitFor(() => document.getElementById("hudTotal").textContent === "Day 7");
+    await ctx.waitFor(() => !document.getElementById("week1Modal").hidden, 4000);
+    assert.deepEqual(await ctx.evalJs(DOM_CONTRAST), [], "Day-7 HSUHK email prompt contrast failures");
+
+    // Non-HSUHK email should be rejected gently; @hsu.edu.hk quick chip + submit should succeed
+    await ctx.evalJs(`document.getElementById("week1Email").value = "guest@gmail.com"`);
+    await ctx.click("#week1SubmitBtn");
+    await ctx.waitFor(() => document.getElementById("week1Status").classList.contains("bad"));
+    await ctx.evalJs(`document.getElementById("week1Email").value = "s234567"`);
+    await ctx.click("#week1HsuChip");
+    assert.equal(await ctx.evalJs("document.getElementById('week1Email').value"), "s234567@hsu.edu.hk");
+    await ctx.click("#week1SubmitBtn");
+    await ctx.waitFor(() => document.getElementById("week1Status").classList.contains("ok"));
+    assert.equal(await ctx.evalJs("!document.getElementById('week1CertBtn').hidden"), true, "Day-7 Pass download should unlock after saving HSUHK email");
+    assert.equal(await ctx.evalJs("document.getElementById('week1EmailBtn').hidden"), true, "Main card HSUHK email CTA should hide once saved");
+    await ctx.pressKey("Escape", "Escape", 27);
+    await ctx.waitFor(() => document.getElementById("week1Modal").hidden);
+
+    // Verify Field Guide shows Stage 1 achieved & Passbook shows Day-7 Pass unlocked
+    await ctx.click("#logBtn");
+    await ctx.waitFor(() => !document.getElementById("logModal").hidden && !document.getElementById("finisherBanner").hidden);
+    assert.equal(await ctx.evalJs("document.getElementById('finisherBanner').classList.contains('stage1')"), true);
+    assert.equal(await ctx.evalJs("document.getElementById('stagePill1').classList.contains('done')"), true);
+    assert.equal(await ctx.evalJs("document.getElementById('stagePill2').classList.contains('active')"), true);
+    assert.deepEqual(await ctx.evalJs(DOM_CONTRAST), [], "Day-7 Stage 1 Field Guide contrast failures");
+    await ctx.pressKey("Escape", "Escape", 27);
+    await ctx.waitFor(() => document.getElementById("logModal").hidden);
+
+    // Restore Day-14 seeded profile (Stage 2 complete)
     await ctx.click("#syncBtn");
     await ctx.waitFor(() => !document.getElementById("syncModal").hidden);
     await ctx.evalJs(`document.getElementById("restoreInput").value = ${JSON.stringify(seeded.syncCode)}`);

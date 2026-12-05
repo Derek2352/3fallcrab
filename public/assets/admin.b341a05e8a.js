@@ -557,23 +557,23 @@ $("dailyTiles").replaceChildren(
 tile("Visitors started", fmt(o.starters), `${fmt(o.initialized)} initialized`),
 tile("Active (last 3d)", fmt(o.activeRecent), ratio(o.activeRecent, o.starters, "starters")),
 tile("Total check-ins", fmt(o.checkins), `${fmt(o.direct)} direct · ${fmt(o.rescued)} via 60s rescue (${pc(o.rescuePct)})`),
-tile("14-Day Finishers", fmt(o.finishers14), `${pc(o.finisherPct)} of starters · ${fmt(o.beyond14)} went Day 15+`,
-o.finishers14 > 0 ? ["ok", `${fmt(o.claimed)} claimed`] : null, "kpi"),
+tile("7-Day Achievers", fmt(o.finishers7), `${pc(o.finisherPct)} of starters · ${fmt(o.finishers14)} reached Day 14+`,
+o.finishers7 > 0 ? ["ok", `${fmt(o.claimed)} claimed`] : null, "kpi"),
 tile("Avg / Max days", o.avgDays == null ? "–" : `${o.avgDays}d`, `Best ${fmt(o.maxDays)}d · Top streak ${fmt(o.maxStreak)}d`),
 tile("Shields used", fmt(o.shieldsSaved), `${fmt(o.emails)} finisher emails left`)
 );
 $("dailyChartBox").replaceChildren(renderDailyChart(j.funnel));
 $("dailyFunnelBox").replaceChildren(table(
 [{ h: "Milestone", c: "t" }, { h: "Visitors", c: "num" }, { h: "% of starters", c: "num" }],
-(j.funnel || []).map((f) => ({ cls: f.day === 14 ? "cur" : "", cells: [f.label, fmt(f.users), [pc(f.pctOfStarters), meter(f.pctOfStarters, f.day >= 14 ? "ok" : "")]] })), "sm"));
+(j.funnel || []).map((f) => ({ cls: f.day === 7 ? "cur" : "", cells: [f.label, fmt(f.users), [pc(f.pctOfStarters), meter(f.pctOfStarters, f.day >= 7 ? "ok" : "")]] })), "sm"));
 const finMails = [...new Set((j.finishers || []).map((f) => (f.email || "").trim()).filter(Boolean))];
 mails.daily = finMails;
 $("dailyCopyEmails").setAttribute("aria-disabled", finMails.length ? "false" : "true");
-$("dailyFinInfo").textContent = j.finishers.length ? `${fmt(j.finishers.length)} finishers · ${fmt(finMails.length)} emails` : "No 14-day finishers yet";
+$("dailyFinInfo").textContent = j.finishers.length ? `${fmt(j.finishers.length)} achievers · ${fmt(finMails.length)} emails` : "No 7-day achievers yet";
 $("dailyFinBox").replaceChildren(j.finishers.length
 ? table([{ h: "Nickname", c: "t" }, { h: "Email", c: "em" }, { h: "Days", c: "num" }, { h: "Best", c: "num" }, { h: "Keep habit", c: "t" }],
 j.finishers.map((f) => ({ cells: [f.name || f.sync_code, f.email || "–", fmt(f.total_days), fmt(f.best_streak) + "d", f.note || "–"] })), "sm")
-: el("p", "msg", "No visitors have reached Day 14 yet."));
+: el("p", "msg", "No visitors have reached Day 7 yet."));
 $("dailyQBox").replaceChildren(table(
 [{ h: "Day / Pool", c: "num" }, { h: "Question", c: "t" }, { h: "Shown", c: "num" }, { h: "Direct %", c: "num" }, { h: "60s Rescue %", c: "num" }, { h: "Skipped", c: "num" }],
 (j.questions || []).map((x) => ({ cells: [x.sprintDay ? `D${x.sprintDay}` : "Inf", [x.en, zh(x.zh)], fmt(x.total), pc(x.directPct), [pc(x.rescuePct), x.rescuePct != null && meter(x.rescuePct, "ok")], fmt(x.skipped)] })), "mid cards"));

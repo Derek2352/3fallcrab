@@ -994,7 +994,7 @@ function updateEndPadBar(){
   const hints = {
     1: ["Right stick Scroll · A Next · B See tower", "右搖桿上下睇 · A 下一步 · B 睇座塔"],
     2: ["D-pad Move · A Select · LB / B Back · Start Next", "十字掣移動 · A 選擇 · LB／B 返回 · Start 下一步"],
-    3: ["D-pad Move · A Keyboard/Post · LB / B Back · Start Skip/Card", "十字掣移動 · A 開鍵盤／上榜 · LB／B 返回 · Start 下一步"],
+    3: ["D-pad Move · A Keyboard/Post · LB / B Back · Start Card", "十字掣移動 · A 開鍵盤／上榜 · LB／B 返回 · Start 下一步"],
     4: ["D-pad Move · A Press · B See tower · Start Play again", "十字掣移動 · A 確定 · B 睇座塔 · Start 再玩"],
   }[S.step] || null;
   if (!hints){ bar.textContent = ""; return; }
