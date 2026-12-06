@@ -147,7 +147,7 @@ export async function launchBrowser() {
     };
     const goto = async (url) => {
       await cdp("Page.navigate", { url });
-      await waitFor("() => document.readyState === 'complete'");
+      await waitFor("() => document.readyState === 'complete'", 20000);
       await sleep(120);
     };
     const click = async (sel) => {

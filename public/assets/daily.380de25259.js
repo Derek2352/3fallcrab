@@ -220,6 +220,8 @@ logs: [],
 pending: [],
 };
 let curQ = null;
+let submittingCheckin = false;
+let certBusy = false;
 let rescueTimerId = 0, rescueStartedAt = 0, rescueRemain = 60, rescueActive = false, lastRescueChime = 60;
 let mood = "idle", moodTimer = 0;
 let dockCollapsed = false;
@@ -303,7 +305,9 @@ if ($("inspectNextBtn")) $("inspectNextBtn").setAttribute("aria-label", t("Next 
 if ($("logClose")) $("logClose").setAttribute("aria-label", t("Close collection", "關閉圖鑑"));
 if ($("remindClose")) $("remindClose").setAttribute("aria-label", t("Close reminders", "關閉提醒"));
 if ($("syncClose")) $("syncClose").setAttribute("aria-label", t("Close pass and settings", "關閉證書與設定"));
+if ($("week1Close")) $("week1Close").setAttribute("aria-label", t("Close 7-day achievement prompt", "關閉7日成就視窗"));
 if ($("claimName")) $("claimName").placeholder = t("e.g. Ming", "例如：小明");
+if ($("week1Name")) $("week1Name").placeholder = t("e.g. Ming", "例如：小明");
 if ($("claimNote")) $("claimNote").placeholder = t("e.g. Autopay credit card in full", "例如：信用卡自動轉賬全數找清");
 if ($("restoreInput")) $("restoreInput").placeholder = "CRAB-XXXX-YYYY";
 if (A && typeof A.isMuted === "function") syncMuteBtn(A.isMuted());
@@ -835,11 +839,14 @@ sprintJustDone: prevTotal < 14 && p.totalDays >= 14,
 };
 }
 async function submitCheckin(firstPick, status) {
-if (!curQ) return;
+if (!curQ || submittingCheckin) return;
+submittingCheckin = true;
 unlockAudio();
 const qid = curQ.id;
 stopRescueTimer();
+try {
 const localRes = applyLocalCheckin(qid, firstPick, status);
+renderAll();
 let res = localRes;
 try {
 const srv = await apiPost({ action: "checkin", qid, firstPick, status });
@@ -918,6 +925,9 @@ openWeek1Prompt();
 }
 }
 renderAll();
+} finally {
+submittingCheckin = false;
+}
 }
 async function initSession() {
 try {
@@ -1086,7 +1096,7 @@ stage.setVerticalOffset(computeVerticalOffset());
 });
 let activeModal = null, modalOpener = null;
 function getTabbables(root) {
-return [...root.querySelectorAll('button:not([hidden]), a[href], input:not([hidden]), select:not([hidden]), [tabindex]:not([tabindex="-1"])')]
+return [...root.querySelectorAll('button:not([hidden]):not([disabled]), a[href], input:not([hidden]):not([disabled]), select:not([hidden]):not([disabled]), [tabindex]:not([tabindex="-1"])')]
 .filter((el) => !el.closest("[hidden]") && el.offsetParent !== null);
 }
 function openModal(id, opener) {
@@ -1107,7 +1117,9 @@ if (!quiet) sfx("cardClose");
 activeModal.hidden = true;
 $("dailyShell").inert = false;
 activeModal = null;
-if (modalOpener && typeof modalOpener.focus === "function") modalOpener.focus({ preventScroll: true });
+const canFocus = modalOpener && modalOpener.isConnected && !modalOpener.closest("[hidden]") && modalOpener.offsetParent !== null;
+const back = canFocus ? modalOpener : $("navPier");
+if (back && typeof back.focus === "function") back.focus({ preventScroll: true });
 modalOpener = null;
 }
 document.addEventListener("keydown", (ev) => {
@@ -1259,7 +1271,7 @@ renderAll();
 sfx("done");
 $("week1CertBtn").hidden = false;
 $("week1Status").textContent = t(
-"HSUHK email saved! Your 7-Day Achievement is recorded — download your 3D Pass below.",
+"HSUHK email saved! Your 7-Day Achievement is recorded. Download your 3D Pass below.",
 "已儲存恒大院校電郵！7日成就已記錄，立即下載你嘅3D證書。",
 );
 $("week1Status").className = "post-status ok";
@@ -1267,7 +1279,7 @@ $("week1Status").className = "post-status ok";
 sfx("nope");
 $("week1Status").textContent = e.code === "bad_email"
 ? t("That HSUHK email does not look valid.", "請檢查恒大電郵格式。")
-: t("Could not save right now — try again shortly.", "暫時未能儲存，請稍後再試。");
+: t("Could not save right now. Try again shortly.", "暫時未能儲存，請稍後再試。");
 $("week1Status").className = "post-status bad";
 } finally {
 $("week1SubmitBtn").removeAttribute("aria-disabled");
@@ -1374,7 +1386,7 @@ $("restoreInput").value = "";
 } catch (e) {
 sfx("nope");
 $("syncStatus").textContent = e.code === "rate_limited"
-? t("Too many attempts — wait a few minutes.", "嘗試太頻密，請稍候再試。")
+? t("Too many attempts. Wait a few minutes.", "嘗試太頻密，請稍候再試。")
 : t("Sync Code not found. Check spelling (e.g. CRAB-XXXX-YYYY).", "搵唔到此備份碼，請檢查輸入（例如 CRAB-XXXX-YYYY）。");
 $("syncStatus").className = "post-status bad";
 } finally {
@@ -1402,7 +1414,7 @@ $("claimStatus").className = "post-status ok";
 sfx("nope");
 $("claimStatus").textContent = e.code === "bad_email"
 ? t("That email does not look valid.", "請檢查電郵格式。")
-: t("Could not save right now — try again shortly.", "暫時未能儲存，請稍後再試。");
+: t("Could not save right now. Try again shortly.", "暫時未能儲存，請稍後再試。");
 $("claimStatus").className = "post-status bad";
 } finally {
 $("claimSubmitBtn").removeAttribute("aria-disabled");
@@ -1418,6 +1430,9 @@ img.src = src;
 });
 }
 $("certBtn").addEventListener("click", async () => {
+if (certBusy) return;
+certBusy = true;
+try {
 sfx("done");
 const c = document.createElement("canvas");
 c.width = 1080; c.height = 1350;
@@ -1648,14 +1663,21 @@ g.restore();
 g.fillStyle = "#0F5D57";
 g.font = '700 20px Georgia,"Noto Sans HK",serif';
 g.fillText("3FALLCRAB.COM/DAILY  ·  HSUHK PERSONAL FINANCE AMBASSADOR 2026", 540, 1208);
+await new Promise((resolve) => {
 c.toBlob((blob) => {
-if (!blob) return;
+if (blob) {
 const a = document.createElement("a");
 a.href = URL.createObjectURL(blob);
 a.download = `3fallcrab-day${p.totalDays}-pass.png`;
 document.body.append(a); a.click();
 setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+resolve();
 }, "image/png");
+});
+} finally {
+certBusy = false;
+}
 });
 if (IAB) {
 $("dailyIab").hidden = false;

@@ -841,6 +841,24 @@ function emailError(on) {   // red outline plus aria-invalid, and the message un
   if (on) em.setAttribute("aria-invalid", "true"); else em.removeAttribute("aria-invalid");
   em.setAttribute("aria-describedby", (on ? "postStatus " : "") + notes);
 }
+$("nickname").addEventListener("input", () => {
+  const nick = $("nickname");
+  if (nick.classList.contains("bad")) { nick.classList.remove("bad"); nick.removeAttribute("aria-invalid"); }
+});
+$("email").addEventListener("input", () => {
+  if ($("email").classList.contains("bad")) emailError(false);
+});
+$("nickname").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  if (!$("email").value.trim()) $("email").focus();
+  else $("postBtn").click();
+});
+$("email").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  $("postBtn").click();
+});
 // the result of posting appears under the button: scroll it into view if it's below the visible part
 const showStatus = () => requestAnimationFrame(() => {
   const box = $("stScroll"), over = $("postStatus").getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 8;
@@ -912,7 +930,7 @@ $("postBtn").addEventListener("click", async (ev) => {
           if (left <= 0) { st.holdWaiting = false; st.holdTimer = 0; st.posting = false; btn.click(); return; }
           postLabel(`On hold (${left}s)…`, `排隊中 (${left}秒)…`);
           ps.className = "post-status";
-          ps.textContent = `High traffic — holding your spot in line, auto-posting in ${left}s… 太多人同時上榜，系統正自動為你排隊（${left}秒後自動上載）…`;
+          ps.textContent = `High traffic: holding your spot in line, auto-posting in ${left}s… 太多人同時上榜，系統正自動為你排隊（${left}秒後自動上載）…`;
           showStatus();
           left--;
           st.holdTimer = setTimeout(tickHold, 1000);

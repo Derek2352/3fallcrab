@@ -397,8 +397,11 @@ test("E2E 3: full gameplay -> pause/resume -> Life Event -> 3-min end -> 4-step 
     assert.equal(await ctx.evalJs("document.getElementById('email').getAttribute('aria-invalid')"), "true");
     assert.equal(await ctx.evalJs("document.getElementById('stNext').disabled"), true);
     await ctx.evalJs(`(() => {
-      document.getElementById('email').value = 'e2e@example.com';
+      const em = document.getElementById('email');
+      em.value = 'e2e@example.com';
+      em.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
+    assert.equal(await ctx.evalJs("document.getElementById('email').getAttribute('aria-invalid')"), null);
     await ctx.click("#postBtn");
     await ctx.waitFor(() => document.getElementById("postStatus").classList.contains("ok"), 5000);
     assert.equal(srv.store._rows.length, 1, "Live /api/scores POST should store 1 row in fake-D1");
@@ -725,7 +728,7 @@ test("E2E 6: controller/gamepad navigation across result page steps 1-4 and on-s
   }
 });
 
-test("E2E 7: skipping Step 3 cancels pending 429 post auto-retry timer without ghost submission", async () => {
+test("E2E 7: leaving Step 3 cancels pending 429 post auto-retry timer without ghost submission", async () => {
   const FETCH_429_HOOK = `(() => {
     window.__boardPostCalls = 0;
     const origFetch = window.fetch.bind(window);

@@ -496,7 +496,7 @@ svg.append(s("text", { x: L - 6, y: T + ch + 4, "text-anchor": "end", fill: "#5B
 const step = cw / funnel.length, bw = Math.min(24, Math.max(10, step * 0.62));
 funnel.forEach((f, i) => {
 const cx = L + step * (i + 0.5), bh = (ch * f.users) / maxU, by = T + ch - bh;
-const col = f.day === 14 ? "#DF1B72" : f.day > 14 ? "#247D3E" : "#0E7C73";
+const col = f.day === 7 ? "#DF1B72" : f.day === 14 ? "#D47218" : f.day > 14 ? "#247D3E" : "#0E7C73";
 svg.append(s("rect", { x: cx - bw / 2, y: by, width: bw, height: Math.max(2, bh), rx: 3, fill: col, opacity: 0.88 },
 s("title", null, `${f.label}: ${fmt(f.users)} (${pc(f.pctOfStarters)})`)));
 svg.append(s("text", { x: cx, y: H - 9, "text-anchor": "middle", fill: "#5B516C", "font-size": 9.5 }, f.day > 14 ? `D${f.day}` : String(f.day)));

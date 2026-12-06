@@ -239,6 +239,8 @@
   };
 
   let curQ = null;
+  let submittingCheckin = false;
+  let certBusy = false;
   let rescueTimerId = 0, rescueStartedAt = 0, rescueRemain = 60, rescueActive = false, lastRescueChime = 60;
   let mood = "idle", moodTimer = 0;
   let dockCollapsed = false;
@@ -331,7 +333,9 @@
     if ($("logClose")) $("logClose").setAttribute("aria-label", t("Close collection", "關閉圖鑑"));
     if ($("remindClose")) $("remindClose").setAttribute("aria-label", t("Close reminders", "關閉提醒"));
     if ($("syncClose")) $("syncClose").setAttribute("aria-label", t("Close pass and settings", "關閉證書與設定"));
+    if ($("week1Close")) $("week1Close").setAttribute("aria-label", t("Close 7-day achievement prompt", "關閉7日成就視窗"));
     if ($("claimName")) $("claimName").placeholder = t("e.g. Ming", "例如：小明");
+    if ($("week1Name")) $("week1Name").placeholder = t("e.g. Ming", "例如：小明");
     if ($("claimNote")) $("claimNote").placeholder = t("e.g. Autopay credit card in full", "例如：信用卡自動轉賬全數找清");
     if ($("restoreInput")) $("restoreInput").placeholder = "CRAB-XXXX-YYYY";
     if (A && typeof A.isMuted === "function") syncMuteBtn(A.isMuted());
@@ -908,94 +912,100 @@
   }
 
   async function submitCheckin(firstPick, status) {
-    if (!curQ) return;
+    if (!curQ || submittingCheckin) return;
+    submittingCheckin = true;
     unlockAudio();
     const qid = curQ.id;
     stopRescueTimer();
-    const localRes = applyLocalCheckin(qid, firstPick, status);
-    let res = localRes;
     try {
-      const srv = await apiPost({ action: "checkin", qid, firstPick, status });
-      state.today = srv.today || state.today;
-      state.syncCode = srv.syncCode || state.syncCode;
-      if (srv.profile) state.profile = srv.profile;
-      if (Array.isArray(srv.logs)) state.logs = srv.logs;
-      saveLocal();
-      res = srv;
-      $("saveStatus").textContent = "";
-      $("saveStatus").className = "save-status";
-    } catch {
-      state.pending = [{ action: "checkin", qid, firstPick, status }];
-      saveLocal();
-      $("saveStatus").textContent = t("Saved on this phone; it will sync when back online.", "已暫存於手機，恢復連線後自動同步。");
-      $("saveStatus").className = "save-status";
+      const localRes = applyLocalCheckin(qid, firstPick, status);
+      renderAll();
+      let res = localRes;
+      try {
+        const srv = await apiPost({ action: "checkin", qid, firstPick, status });
+        state.today = srv.today || state.today;
+        state.syncCode = srv.syncCode || state.syncCode;
+        if (srv.profile) state.profile = srv.profile;
+        if (Array.isArray(srv.logs)) state.logs = srv.logs;
+        saveLocal();
+        res = srv;
+        $("saveStatus").textContent = "";
+        $("saveStatus").className = "save-status";
+      } catch {
+        state.pending = [{ action: "checkin", qid, firstPick, status }];
+        saveLocal();
+        $("saveStatus").textContent = t("Saved on this phone; it will sync when back online.", "已暫存於手機，恢復連線後自動同步。");
+        $("saveStatus").className = "save-status";
+      }
+
+      if (status === "skipped") {
+        sfx("cardClose");
+        sayTalk(
+          "Honest tracking counts too. The 60s fix stays open until midnight.",
+          "坦白面對都係一步。午夜前做到60秒小行動隨時補救打卡。",
+        );
+        $("shieldNotice").hidden = true;
+      } else {
+        const days = state.profile.totalDays;
+        const m = D.milestoneFor(days);
+        const week1Done = Boolean(res.week1JustDone || (localRes.week1JustDone && days === 7));
+        const isSpecial = res.sprintJustDone || week1Done || res.earnedShield || days === 7 || days === 14 || D.PIER_MILESTONES.some((x) => x.day === days && days > 14);
+        if (res.sprintJustDone) sfx("sprint14");
+        else if (isSpecial) sfx("milestone");
+        else if (status === "rescued") sfx("rescueBloom");
+        else sfx("yesBloom");
+        if (res.shieldSaved) setTimeout(() => sfx("shieldCatch"), 380);
+
+        setMood(res.sprintJustDone || week1Done ? "proud" : "happy", 3400);
+        if (stage && typeof stage.celebrate === "function") {
+          try {
+            stage.celebrate(
+              res.sprintJustDone ? "sprint14"
+                : res.shieldSaved ? "shield"
+                : isSpecial ? "milestone"
+                : status === "rescued" ? "rescue" : "yes",
+            );
+          } catch {}
+        }
+
+        addStamp(
+          res.sprintJustDone ? "14-DAY SKYLINE!" : week1Done ? "7-DAY ACHIEVEMENT!" : (status === "rescued" ? "60s FIX COMPLETE" : "CHECKED IN"),
+          res.sprintJustDone ? "14日5樓完工！" : week1Done ? "達成7日理財成就！" : (status === "rescued" ? "60秒補救打卡！" : "今日打卡成功！"),
+          res.sprintJustDone || week1Done ? "gold" : "good",
+        );
+        sayTalk(
+          week1Done ? "7-Day Achievement unlocked! Enter your HSUHK email & download your 3D Pass." : `Unlocked Day ${days}: ${m.en}`,
+          week1Done ? "達成7日成就！輸入恒大電郵登記領獎並下載你嘅3D證書。" : `解鎖第${days}日：${m.zh}`,
+        );
+
+        const notes = [];
+        if (res.shieldSaved) {
+          notes.push(t(
+            `Insurance Net saved your streak across ${res.shieldSaved} missed day${res.shieldSaved > 1 ? "s" : ""}.`,
+            `保險網幫你遮擋咗 ${res.shieldSaved} 日斷纜，保住連勝！`,
+          ));
+        }
+        if (res.earnedShield) {
+          notes.push(t(
+            "Bonus: your 7-day streak earned an Insurance Net Shield.",
+            "獎勵：連勝7日送你一個「保險網」防斷纜護盾！",
+          ));
+        }
+        $("shieldNotice").textContent = notes.join(" ");
+        $("shieldNotice").hidden = !notes.length;
+
+        if (week1Done && !state.profile.hasEmail) {
+          setTimeout(() => {
+            if (!activeModal && state.profile.totalDays >= 7 && !state.profile.hasEmail) {
+              openWeek1Prompt();
+            }
+          }, 900);
+        }
+      }
+      renderAll();
+    } finally {
+      submittingCheckin = false;
     }
-
-    if (status === "skipped") {
-      sfx("cardClose");
-      sayTalk(
-        "Honest tracking counts too. The 60s fix stays open until midnight.",
-        "坦白面對都係一步。午夜前做到60秒小行動隨時補救打卡。",
-      );
-      $("shieldNotice").hidden = true;
-    } else {
-      const days = state.profile.totalDays;
-      const m = D.milestoneFor(days);
-      const week1Done = Boolean(res.week1JustDone || (localRes.week1JustDone && days === 7));
-      const isSpecial = res.sprintJustDone || week1Done || res.earnedShield || days === 7 || days === 14 || D.PIER_MILESTONES.some((x) => x.day === days && days > 14);
-      if (res.sprintJustDone) sfx("sprint14");
-      else if (isSpecial) sfx("milestone");
-      else if (status === "rescued") sfx("rescueBloom");
-      else sfx("yesBloom");
-      if (res.shieldSaved) setTimeout(() => sfx("shieldCatch"), 380);
-
-      setMood(res.sprintJustDone || week1Done ? "proud" : "happy", 3400);
-      if (stage && typeof stage.celebrate === "function") {
-        try {
-          stage.celebrate(
-            res.sprintJustDone ? "sprint14"
-              : res.shieldSaved ? "shield"
-              : isSpecial ? "milestone"
-              : status === "rescued" ? "rescue" : "yes",
-          );
-        } catch {}
-      }
-
-      addStamp(
-        res.sprintJustDone ? "14-DAY SKYLINE!" : week1Done ? "7-DAY ACHIEVEMENT!" : (status === "rescued" ? "60s FIX COMPLETE" : "CHECKED IN"),
-        res.sprintJustDone ? "14日5樓完工！" : week1Done ? "達成7日理財成就！" : (status === "rescued" ? "60秒補救打卡！" : "今日打卡成功！"),
-        res.sprintJustDone || week1Done ? "gold" : "good",
-      );
-      sayTalk(
-        week1Done ? "7-Day Achievement unlocked! Enter your HSUHK email & download your 3D Pass." : `Unlocked Day ${days}: ${m.en}`,
-        week1Done ? "達成7日成就！輸入恒大電郵登記領獎並下載你嘅3D證書。" : `解鎖第${days}日：${m.zh}`,
-      );
-
-      const notes = [];
-      if (res.shieldSaved) {
-        notes.push(t(
-          `Insurance Net saved your streak across ${res.shieldSaved} missed day${res.shieldSaved > 1 ? "s" : ""}.`,
-          `保險網幫你遮擋咗 ${res.shieldSaved} 日斷纜，保住連勝！`,
-        ));
-      }
-      if (res.earnedShield) {
-        notes.push(t(
-          "Bonus: your 7-day streak earned an Insurance Net Shield.",
-          "獎勵：連勝7日送你一個「保險網」防斷纜護盾！",
-        ));
-      }
-      $("shieldNotice").textContent = notes.join(" ");
-      $("shieldNotice").hidden = !notes.length;
-
-      if (week1Done && !state.profile.hasEmail) {
-        setTimeout(() => {
-          if (!activeModal && state.profile.totalDays >= 7 && !state.profile.hasEmail) {
-            openWeek1Prompt();
-          }
-        }, 900);
-      }
-    }
-    renderAll();
   }
 
   async function initSession() {
@@ -1183,7 +1193,7 @@
   // ---------- Accessible Modals ----------
   let activeModal = null, modalOpener = null;
   function getTabbables(root) {
-    return [...root.querySelectorAll('button:not([hidden]), a[href], input:not([hidden]), select:not([hidden]), [tabindex]:not([tabindex="-1"])')]
+    return [...root.querySelectorAll('button:not([hidden]):not([disabled]), a[href], input:not([hidden]):not([disabled]), select:not([hidden]):not([disabled]), [tabindex]:not([tabindex="-1"])')]
       .filter((el) => !el.closest("[hidden]") && el.offsetParent !== null);
   }
   function openModal(id, opener) {
@@ -1204,7 +1214,9 @@
     activeModal.hidden = true;
     $("dailyShell").inert = false;
     activeModal = null;
-    if (modalOpener && typeof modalOpener.focus === "function") modalOpener.focus({ preventScroll: true });
+    const canFocus = modalOpener && modalOpener.isConnected && !modalOpener.closest("[hidden]") && modalOpener.offsetParent !== null;
+    const back = canFocus ? modalOpener : $("navPier");
+    if (back && typeof back.focus === "function") back.focus({ preventScroll: true });
     modalOpener = null;
   }
 
@@ -1365,7 +1377,7 @@
       sfx("done");
       $("week1CertBtn").hidden = false;
       $("week1Status").textContent = t(
-        "HSUHK email saved! Your 7-Day Achievement is recorded — download your 3D Pass below.",
+        "HSUHK email saved! Your 7-Day Achievement is recorded. Download your 3D Pass below.",
         "已儲存恒大院校電郵！7日成就已記錄，立即下載你嘅3D證書。",
       );
       $("week1Status").className = "post-status ok";
@@ -1373,7 +1385,7 @@
       sfx("nope");
       $("week1Status").textContent = e.code === "bad_email"
         ? t("That HSUHK email does not look valid.", "請檢查恒大電郵格式。")
-        : t("Could not save right now — try again shortly.", "暫時未能儲存，請稍後再試。");
+        : t("Could not save right now. Try again shortly.", "暫時未能儲存，請稍後再試。");
       $("week1Status").className = "post-status bad";
     } finally {
       $("week1SubmitBtn").removeAttribute("aria-disabled");
@@ -1488,7 +1500,7 @@
     } catch (e) {
       sfx("nope");
       $("syncStatus").textContent = e.code === "rate_limited"
-        ? t("Too many attempts — wait a few minutes.", "嘗試太頻密，請稍候再試。")
+        ? t("Too many attempts. Wait a few minutes.", "嘗試太頻密，請稍候再試。")
         : t("Sync Code not found. Check spelling (e.g. CRAB-XXXX-YYYY).", "搵唔到此備份碼，請檢查輸入（例如 CRAB-XXXX-YYYY）。");
       $("syncStatus").className = "post-status bad";
     } finally {
@@ -1517,7 +1529,7 @@
       sfx("nope");
       $("claimStatus").textContent = e.code === "bad_email"
         ? t("That email does not look valid.", "請檢查電郵格式。")
-        : t("Could not save right now — try again shortly.", "暫時未能儲存，請稍後再試。");
+        : t("Could not save right now. Try again shortly.", "暫時未能儲存，請稍後再試。");
       $("claimStatus").className = "post-status bad";
     } finally {
       $("claimSubmitBtn").removeAttribute("aria-disabled");
@@ -1535,6 +1547,9 @@
   }
 
   $("certBtn").addEventListener("click", async () => {
+    if (certBusy) return;
+    certBusy = true;
+    try {
     sfx("done");
     const c = document.createElement("canvas");
     c.width = 1080; c.height = 1350;
@@ -1797,14 +1812,21 @@
     g.font = '700 20px Georgia,"Noto Sans HK",serif';
     g.fillText("3FALLCRAB.COM/DAILY  ·  HSUHK PERSONAL FINANCE AMBASSADOR 2026", 540, 1208);
 
-    c.toBlob((blob) => {
-      if (!blob) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `3fallcrab-day${p.totalDays}-pass.png`;
-      document.body.append(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    }, "image/png");
+    await new Promise((resolve) => {
+      c.toBlob((blob) => {
+        if (blob) {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `3fallcrab-day${p.totalDays}-pass.png`;
+          document.body.append(a); a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }
+        resolve();
+      }, "image/png");
+    });
+    } finally {
+      certBusy = false;
+    }
   });
 
   // ---------- In-app browser tip & Service Worker ----------
