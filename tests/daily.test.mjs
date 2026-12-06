@@ -862,9 +862,15 @@ test("E2E 2 (Desktop 1280x800): Day-14 sync restore, claim & 3D snapshot pass, 3
     await ctx.waitFor(() => document.body.dataset.lang === "en");
 
     // Switch back cleanly to 'island' mode via #inspectBackBtn
+    assert.equal(await ctx.evalJs("window.__dailyStage.pokeMilestone(100)"), true, "Inspect sculpture should support tap spring poke");
     await ctx.click("#inspectBackBtn");
     await ctx.waitFor(() => document.getElementById("inspectBar").hidden && !document.getElementById("checkinCard").hidden);
     assert.deepEqual(await ctx.evalJs("window.__dailyStage.getMode()"), { mode: "island", inspectDay: null });
+    // Every built island figure (e.g. Day 0 Crab, Day 1 Piggy, Day 7 Ferry, Day 13 Junk, Day 14 Rooftop) reacts to press
+    assert.deepEqual(
+      await ctx.evalJs("[0, 1, 7, 13, 14].map((d) => window.__dailyStage.pokeMilestone(d))"),
+      [true, true, true, true, true],
+    );
 
     // Desktop WCAG 2.1 AA contrast across Day / Dusk / Night
     for (let i = 0; i < 3; i++) {

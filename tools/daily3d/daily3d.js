@@ -631,7 +631,9 @@ function mount(containerEl, opts = {}) {
   let builtSig = "";
   let islandBaseRig = null;
   let islandAnims = [];
+  let islandTapTargets = [];
   let inspectAnim = null;
+  let inspectTapTarget = null;
   let verticalOffset = 0;
   let curVerticalOffset = 0;
   let bounceTimer = 0;
@@ -726,6 +728,109 @@ function mount(containerEl, opts = {}) {
     markShadowDirty();
   }
 
+  function tapKindFor(prop) {
+    const p = String(prop || "");
+    if (p === "ferry" || p === "junk" || p === "treasure" || p === "gulls") return "water";
+    if (p === "tram") return "tram";
+    if (
+      p === "floor1" || p === "neon" || p === "laundry" || p === "loft" || p === "sprint14"
+      || p === "lighthouse" || p === "twilight" || p === "clock"
+      || p.startsWith("brick_") || p.startsWith("wing_")
+    ) {
+      return "arch";
+    }
+    return "pop";
+  }
+
+  function registerTapTarget(group, baseY, baseRotY, baseScale, day, prop) {
+    const entry = {
+      group,
+      baseY,
+      baseRotY,
+      baseScale,
+      day,
+      prop: prop || "",
+      kind: tapKindFor(prop),
+      timer: 0,
+      dur: 0.68,
+      dir: 1,
+    };
+    group.userData.tapTarget = entry;
+    group.traverse((o) => { o.userData.tapTarget = entry; });
+    return entry;
+  }
+
+  function triggerTapSpring(target) {
+    if (!target) return;
+    target.dir = -target.dir;
+    target.timer = target.dur;
+    scheduleImmediateRender();
+  }
+
+  function updateTapSpring(target, dt, reduce) {
+    if (!target || target.timer <= 0) return false;
+    const g = target.group;
+    if (reduce) {
+      target.timer = 0;
+      g.position.y = target.baseY;
+      g.rotation.x = 0;
+      g.rotation.y = target.baseRotY;
+      g.rotation.z = 0;
+      g.scale.setScalar(target.baseScale);
+      return false;
+    }
+    target.timer = Math.max(0, target.timer - dt);
+    if (target.timer === 0) {
+      g.position.y = target.baseY;
+      g.rotation.x = 0;
+      g.rotation.y = target.baseRotY;
+      g.rotation.z = 0;
+      g.scale.setScalar(target.baseScale);
+      return false;
+    }
+    const u = 1 - target.timer / target.dur;
+    const d = target.dir;
+    const s0 = target.baseScale;
+    if (target.kind === "water") {
+      const dip = -Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 2.4) * 0.085;
+      const roll = Math.sin(u * Math.PI * 3.0) * Math.exp(-u * 2.2) * 0.16 * d;
+      const pitch = Math.cos(u * Math.PI * 2.5) * Math.exp(-u * 2.5) * 0.085;
+      const pulse = 1 + Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 3.0) * 0.06;
+      g.position.y = target.baseY + dip;
+      g.rotation.x = roll;
+      g.rotation.y = target.baseRotY + Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 2.8) * 0.07 * d;
+      g.rotation.z = pitch;
+      g.scale.setScalar(s0 * pulse);
+    } else if (target.kind === "arch") {
+      const sy = 1 + Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 3.0) * 0.095;
+      const sxz = 1 / Math.sqrt(sy);
+      g.position.y = target.baseY;
+      g.rotation.x = Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 3.2) * 0.03;
+      g.rotation.y = target.baseRotY + Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 2.8) * 0.085 * d;
+      g.rotation.z = Math.sin(u * Math.PI * 3.0) * Math.exp(-u * 2.8) * 0.055 * d;
+      g.scale.set(s0 * sxz, s0 * sy, s0 * sxz);
+    } else if (target.kind === "tram") {
+      const hop = Math.sin(u * Math.PI) * Math.exp(-u * 2.4) * 0.1;
+      const sy = 1 + Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 3.0) * 0.1;
+      const sxz = 1 / Math.sqrt(sy);
+      g.position.y = target.baseY + hop;
+      g.rotation.x = Math.sin(u * Math.PI * 3.0) * Math.exp(-u * 2.6) * 0.09 * d;
+      g.rotation.y = target.baseRotY + Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 2.8) * 0.09 * d;
+      g.rotation.z = Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 2.6) * 0.08;
+      g.scale.set(s0 * sxz, s0 * sy, s0 * sxz);
+    } else {
+      const hop = Math.sin(u * Math.PI) * Math.exp(-u * 2.2) * 0.16;
+      const sy = 1 + Math.sin(u * Math.PI * 2.5) * Math.exp(-u * 2.9) * 0.14;
+      const sxz = 1 / Math.sqrt(sy);
+      g.position.y = target.baseY + hop;
+      g.rotation.x = Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 3.0) * 0.05;
+      g.rotation.y = target.baseRotY + Math.sin(u * Math.PI * 2.0) * Math.exp(-u * 2.6) * 0.16 * d;
+      g.rotation.z = Math.sin(u * Math.PI * 3.0) * Math.exp(-u * 2.7) * 0.11 * d;
+      g.scale.set(s0 * sxz, s0 * sy, s0 * sxz);
+    }
+    return true;
+  }
+
   function addPlaced(rig, pos, rotY = 0, scale = 1) {
     if (!rig || !rig.group) return;
     rig.group.position.set(pos[0], pos[1], pos[2]);
@@ -733,6 +838,8 @@ function mount(containerEl, opts = {}) {
     if (scale !== 1) rig.group.scale.setScalar(scale);
     islandRoot.add(rig.group);
     if (rig.anim) islandAnims.push(rig.anim);
+    const tap = registerTapTarget(rig.group, pos[1], rotY, scale, rig.group.userData.milestoneDay, rig.group.userData.prop);
+    islandTapTargets.push(tap);
   }
 
   function rebuildIsland() {
@@ -746,6 +853,7 @@ function mount(containerEl, opts = {}) {
       disposeDynamicTree(ch);
     }
     islandAnims = [];
+    islandTapTargets = [];
 
     const d = state.totalDays;
     const hasTower = d >= 4;
@@ -835,6 +943,7 @@ function mount(containerEl, opts = {}) {
       disposeDynamicTree(ch);
     }
     inspectAnim = null;
+    inspectTapTarget = null;
 
     let rig = null;
     if (day <= 0) {
@@ -873,6 +982,7 @@ function mount(containerEl, opts = {}) {
       applyLockedLook(rig.group, kit);
     }
     coaster.lockRing.visible = !!locked;
+    inspectTapTarget = registerTapTarget(wrapper, 0, 0, 1, day, rig.group.userData.prop);
     inspectAnim = rig.anim || null;
     inspectPopTimer = reduceMotion() ? 0 : 0.45;
     kit.setNightFactor((SKY_CFG[state.sky] || SKY_CFG.day).nightFactor);
@@ -1002,15 +1112,6 @@ function mount(containerEl, opts = {}) {
   }
 
   function handleTap(clientX, clientY) {
-    const now = performance.now();
-    if (now - lastTapTime < 310) {
-      lastTapTime = 0;
-      resetCamera();
-      return;
-    }
-    lastTapTime = now;
-
-    if (typeof opts.onTapProp !== "function") return;
     const rect = cv.getBoundingClientRect();
     const ndc = new Vector2(
       ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
@@ -1020,14 +1121,28 @@ function mount(containerEl, opts = {}) {
     const targetObj = mode === "item" ? inspectSlot : islandRoot;
     const hits = raycaster.intersectObject(targetObj, true);
     for (const h of hits) {
+      const tap = h.object.userData.tapTarget;
       const day = h.object.userData.milestoneDay;
       const prop = h.object.userData.prop;
-      if (typeof day === "number") {
-        try { opts.onTapProp({ day, prop }); } catch {}
+      if (tap || typeof day === "number") {
+        lastTapTime = 0;
+        if (tap) triggerTapSpring(tap);
+        if (typeof opts.onTapProp === "function" && typeof day === "number") {
+          try { opts.onTapProp({ day, prop }); } catch {}
+        }
         return;
       }
     }
-    if (mode === "island") {
+
+    const now = performance.now();
+    if (now - lastTapTime < 310) {
+      lastTapTime = 0;
+      resetCamera();
+      return;
+    }
+    lastTapTime = now;
+
+    if (mode === "island" && typeof opts.onTapProp === "function") {
       try { opts.onTapProp({ day: null, prop: "pier" }); } catch {}
     }
   }
@@ -1066,6 +1181,8 @@ function mount(containerEl, opts = {}) {
   // ---------- Controller Methods ----------
   function setState(next = {}) {
     if (disposed) return;
+    const prevDays = state.totalDays;
+    const prevAvatar = state.avatar;
     if (next.totalDays != null) state.totalDays = Math.max(0, Math.floor(Number(next.totalDays) || 0));
     if (next.streak != null) state.streak = Math.max(0, Math.floor(Number(next.streak) || 0));
     if (next.shields != null) state.shields = Math.max(0, Math.floor(Number(next.shields) || 0));
@@ -1074,7 +1191,7 @@ function mount(containerEl, opts = {}) {
     if (next.sky) applySky(next.sky);
 
     rebuildIsland();
-    if (mode === "item" && inspectDay === 0) {
+    if (mode === "item" && inspectDay === 0 && (state.avatar !== prevAvatar || state.totalDays !== prevDays)) {
       buildSoloItem(0, false);
     }
     const f = framingForState();
@@ -1189,6 +1306,19 @@ function mount(containerEl, opts = {}) {
     scheduleImmediateRender();
   }
 
+  function pokeMilestone(day) {
+    if (disposed) return false;
+    if (mode === "item") {
+      if (!inspectTapTarget) return false;
+      triggerTapSpring(inspectTapTarget);
+      return true;
+    }
+    const target = islandTapTargets.find((t) => t.day === day);
+    if (!target) return false;
+    triggerTapSpring(target);
+    return true;
+  }
+
   function getMode() {
     return { mode, inspectDay };
   }
@@ -1296,7 +1426,8 @@ function mount(containerEl, opts = {}) {
     }
     islandRoot.scale.setScalar(bounceScale);
 
-    // Inspect item elastic pop-in
+    // Inspect item elastic pop-in + per-figure tap spring movement
+    let anyTapActive = false;
     if (mode === "item") {
       if (inspectPopTimer > 0) {
         inspectPopTimer = Math.max(0, inspectPopTimer - dt);
@@ -1307,12 +1438,18 @@ function mount(containerEl, opts = {}) {
         inspectSlot.scale.setScalar(bounceScale);
       }
       if (inspectAnim && !reduce) inspectAnim(elapsed, dt, { mood: state.mood });
+      if (updateTapSpring(inspectTapTarget, dt, reduce)) anyTapActive = true;
       if (coaster.lockRing.visible && !reduce) {
         coaster.lockRing.scale.setScalar(1 + Math.sin(elapsed * 2.8) * 0.03);
       }
-    } else if (!reduce) {
-      const ctx = { mood: state.mood };
-      for (let i = 0; i < islandAnims.length; i++) islandAnims[i](elapsed, dt, ctx);
+    } else {
+      if (!reduce) {
+        const ctx = { mood: state.mood };
+        for (let i = 0; i < islandAnims.length; i++) islandAnims[i](elapsed, dt, ctx);
+      }
+      for (let i = 0; i < islandTapTargets.length; i++) {
+        if (updateTapSpring(islandTapTargets[i], dt, reduce)) anyTapActive = true;
+      }
     }
 
     skyRig.anim(elapsed, reduce);
@@ -1322,7 +1459,7 @@ function mount(containerEl, opts = {}) {
     renderer.render(scene, camera);
 
     if (isSoftwareGL) {
-      const busy = dragging || bounceTimer > 0 || inspectPopTimer > 0;
+      const busy = dragging || bounceTimer > 0 || inspectPopTimer > 0 || anyTapActive;
       softTimerId = setTimeout(() => {
         softTimerId = 0;
         if (!disposed && !document.hidden && !rafId) rafId = requestAnimationFrame(tick);
@@ -1391,6 +1528,7 @@ function mount(containerEl, opts = {}) {
     getMode,
     setFocusProgress,
     celebrate,
+    pokeMilestone,
     getCameraAngles,
     nudgeOrbit,
     resetCamera,

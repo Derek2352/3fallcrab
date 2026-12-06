@@ -417,10 +417,14 @@ if (tappedDay != null) {
 lastTappedDay = tappedDay;
 const m = milestoneInfo(tappedDay);
 setMood("happy", 1800);
+if (viewMode === "item") {
+sayTalk(`Day ${m.day}: ${m.en}`, `第${m.day}日：${m.zh}`, 2800);
+} else {
 sayTalk(
 `Day ${m.day}: ${m.en}. Tap "Closer Look" to spin it up close.`,
 `第${m.day}日：${m.zh}。撳「近睇模型」可以 360° 近距離旋轉欣賞。`,
 );
+}
 } else {
 setMood("happy", 1400);
 sayTalk(
