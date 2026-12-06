@@ -897,6 +897,22 @@ test("E2E 2 (Desktop 1280x800): Day-14 sync restore, claim & 3D snapshot pass, 3
     await admCtx.waitFor(() => document.querySelectorAll("#dailyTiles .tile").length >= 4);
     assert.equal(await admCtx.evalJs("document.querySelectorAll('#dailyRows tr').length >= 1"), true);
     assert.deepEqual(await admCtx.evalJs(DOM_CONTRAST), []);
+
+    // Verify /admin.html#preview Day 0 -> Day 100 interactive 3D slider + Solo Inspect + contrast
+    await admCtx.click("#tab-preview");
+    await admCtx.waitFor(() => !!window.__adminPreviewStage && !!document.querySelector("#pvStage canvas"), 10000);
+    assert.equal(await admCtx.evalJs("document.getElementById('pvDayBadge').textContent"), "Day 0");
+    for (const day of [7, 14, 60, 100]) {
+      await admCtx.evalJs(`(() => {
+        const s = document.getElementById("pvDay");
+        s.value = ${JSON.stringify(String(day))};
+        s.dispatchEvent(new Event("input", { bubbles: true }));
+      })()`);
+      assert.equal(await admCtx.evalJs("document.getElementById('pvDayBadge').textContent"), `Day ${day}`);
+    }
+    assert.match(await admCtx.evalJs("document.getElementById('pvNowTitle').textContent"), /Day 100.*Golden Crab/);
+    assert.equal(await admCtx.evalJs("window.__adminPreviewStage.pokeMilestone(100)"), true);
+    assert.deepEqual(await admCtx.evalJs(DOM_CONTRAST), [], "Admin 3D Preview tab contrast failures");
     assert.deepEqual(admCtx.errors, []);
   } finally {
     await admCtx.close();

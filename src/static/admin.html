@@ -6,6 +6,7 @@
 <title>Admin · 3 Fall Fun</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="site" content="%%SITE_URL%%/">
+<meta name="tff-daily3d" content="%%asset:vendor/daily3d.js%%">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <style>
   :root{--bg:#FFF4E2;--card:#fff;--ink:#2E2838;--ink-2:#5B516C;--line:#EADBC4;--pink:#E8418B;--teal:#14968B;--red:#C42A24;--yellow:#FFD23F;
@@ -137,6 +138,25 @@
   /* the Hide / Unhide column stays in view while the table scrolls sideways */
   table.wide th:last-child,table.wide td:last-child{position:sticky;right:0;background:#fff;box-shadow:-8px 0 8px -8px rgba(46,40,56,.25)}
 
+  /* 3D Day 0-100 preview tab */
+  .pv-stage-wrap{position:relative;width:100%;height:min(540px,62vh);min-height:360px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#8CD7F7;margin-bottom:12px}
+  .pv-stage{width:100%;height:100%;touch-action:none}
+  .pv-stage canvas{display:block;width:100%!important;height:100%!important}
+  .pv-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:18px;text-align:center;background:var(--tile);color:var(--ink)}
+  .pv-slider-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+  .pv-day-badge{min-width:104px;text-align:center;padding:6px 10px;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+  .pv-range{flex:1 1 240px;min-width:180px;height:28px;accent-color:var(--teal-ink);cursor:pointer}
+  .pv-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+  .pv-chip{padding:4px 9px;font-size:12px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600;font-variant-numeric:tabular-nums}
+  .pv-chip.reached{background:var(--green-bg);color:var(--green-ink);border-color:var(--green)}
+  .pv-chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .pv-meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:10px 0}
+  .pv-card{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .pv-card h3{margin:0 0 4px;font-size:14px}
+  .pv-card p{margin:0;font-size:13px;color:var(--ink-2)}
+  .pv-card .zh{margin-top:3px}
+  .pv-unlock-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
   [hidden]{display:none!important}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media (min-width:700px){.tabs button{flex:0 0 auto}}
@@ -161,7 +181,7 @@
   }
   @media print{
     body{background:#fff}
-    header button,#loginCard,#periodBar button,#periodBar .hint,#trafficBar,#tabs,#pane-trends,#pane-winners,#pane-downloads,#pane-games{display:none!important}
+    header button,#loginCard,#periodBar button,#periodBar .hint,#trafficBar,#tabs,#pane-trends,#pane-daily,#pane-preview,#pane-winners,#pane-downloads,#pane-games{display:none!important}
     #panel,#pane-survey,#pane-decisions{display:block!important}
     .card{break-inside:avoid;border-color:#ccc;box-shadow:none}
   }
@@ -207,6 +227,7 @@
       <button type="button" role="tab" id="tab-decisions" aria-controls="pane-decisions" aria-selected="false" tabindex="-1">Decisions</button>
       <button type="button" role="tab" id="tab-trends" aria-controls="pane-trends" aria-selected="false" tabindex="-1">Trends</button>
       <button type="button" role="tab" id="tab-daily" aria-controls="pane-daily" aria-selected="false" tabindex="-1">Daily</button>
+      <button type="button" role="tab" id="tab-preview" aria-controls="pane-preview" aria-selected="false" tabindex="-1">3D Preview</button>
       <button type="button" role="tab" id="tab-winners" aria-controls="pane-winners" aria-selected="false" tabindex="-1">Winners</button>
       <button type="button" role="tab" id="tab-downloads" aria-controls="pane-downloads" aria-selected="false" tabindex="-1">Downloads</button>
       <button type="button" role="tab" id="tab-games" aria-controls="pane-games" aria-selected="false" tabindex="-1">Games</button>
@@ -326,6 +347,56 @@
           </table>
         </div>
         <p><button class="ghost" id="dailyMoreBtn" type="button" hidden>Load more</button> <span class="hint" id="dailyCount"></span></p>
+      </section>
+    </div>
+
+    <!-- 3D Preview: interactive Day 0 to Day 100 visual progression slider -->
+    <div id="pane-preview" role="tabpanel" aria-labelledby="tab-preview" hidden>
+      <section class="card">
+        <div class="bar">
+          <h2>Harbour 3D Progression <small class="zh" lang="zh-HK">海傍小天地 Day 0 → Day 100 預覽</small></h2>
+          <span class="sp"></span>
+          <button class="ghost mini" id="pvPlay" type="button">Play timelapse</button>
+          <button class="ghost mini" id="pvResetCam" type="button">Reset camera</button>
+        </div>
+
+        <div class="bar">
+          <div class="pair"><label for="pvSky">Sky</label><select id="pvSky"><option value="auto">Auto (by day)</option><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></div>
+          <div class="pair"><label for="pvAvatar">Companion</label><select id="pvAvatar"><option value="crab">Crab 蟹仔</option><option value="jack">Jack 阿Jack</option><option value="jackie">Jackie</option></select></div>
+          <div class="pair"><label for="pvShields">Shields</label><select id="pvShields"><option value="auto">Auto (by day)</option><option value="0">0 shields</option><option value="1">1 shield</option><option value="2">2 shields</option></select></div>
+          <div class="pair"><label for="pvMode">View</label><select id="pvMode"><option value="island">Full island 360°</option><option value="item">Solo inspect (Day N)</option></select></div>
+        </div>
+
+        <div class="pv-stage-wrap">
+          <div class="pv-stage" id="pvStage"></div>
+          <div class="pv-fallback" id="pvFallback" hidden>
+            <p class="msg" id="pvFallbackMsg">Loading 3D Harbour engine…</p>
+          </div>
+        </div>
+
+        <div class="pv-slider-row">
+          <span class="pv-day-badge" id="pvDayBadge">Day 0</span>
+          <button class="ghost mini" id="pvPrev" type="button" aria-label="Previous day">−1d</button>
+          <label class="sr" for="pvDay">Harbour progression day (0 to 100)</label>
+          <input class="pv-range" id="pvDay" type="range" min="0" max="100" step="1" value="0">
+          <button class="ghost mini" id="pvNext" type="button" aria-label="Next day">+1d</button>
+        </div>
+        <p class="hint" id="pvTip">Drag to rotate 360°, scroll to zoom, or click any built figure to see its tap movement.</p>
+
+        <div class="pv-chips" id="pvChips" role="group" aria-label="Jump to milestone day"></div>
+
+        <div class="pv-meta" id="pvTiles"></div>
+
+        <div class="pv-card" id="pvNowCard">
+          <h3 id="pvNowTitle">Day 0 · Starter Pier</h3>
+          <p id="pvNowDesc"></p>
+          <p class="zh" id="pvNowDescZh" lang="zh-HK"></p>
+        </div>
+
+        <div class="pv-card" style="margin-top:10px">
+          <h3>Built figures on island <small class="zh" lang="zh-HK">已建造景物（點選可觸發彈跳）</small></h3>
+          <div class="pv-unlock-list" id="pvUnlocked" role="group" aria-label="Built figures at selected day"></div>
+        </div>
       </section>
     </div>
 

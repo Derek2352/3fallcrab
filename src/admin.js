@@ -18,7 +18,7 @@
   const ANON = "Anonymous crab 匿名蟹"; // the name a game gets when its nickname is anonymised (same as the API)
   const C = window.TFF_CONTENT || { STAGES: [], TRAPS: {}, CARDS: [], QUIZ: [], HABITS: [] };
   const QN = C.QUIZ.length || 3; // questions in the quiz
-  const TABS = ["survey", "decisions", "trends", "daily", "winners", "downloads", "games"];
+  const TABS = ["survey", "decisions", "trends", "daily", "preview", "winners", "downloads", "games"];
   const WEEK = /^\d{4}-W\d{2}$/, MONTH = /^\d{4}-\d{2}$/;
   const MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
   const HIDE_HINT = $("panelMsg").textContent;
@@ -89,6 +89,7 @@
     const hadFocusInPanel = ($("panel") && $("panel").contains(document.activeElement)) || $("lockBtn").contains(document.activeElement);
     token = ""; try { sessionStorage.removeItem(KEY); } catch { }
     for (const k in seq) seq[k]++;
+    stopPreview(true);
     for (const id of VIEWS) $(id).replaceChildren();
     all = null; lastSum = null; selected.clear(); mails = { week: [], month: [], daily: [] }; dailySeen.clear(); dailyBefore = null; $("copyBox").value = ""; $("copyBox").hidden = true; if ($("batchBar")) $("batchBar").hidden = true;
     show(false); say("loginMsg", text, err);
@@ -102,6 +103,8 @@
       const on = t === name;
       $("tab-" + t).setAttribute("aria-selected", on); $("tab-" + t).tabIndex = on ? 0 : -1; $("pane-" + t).hidden = !on;
     }
+    if (name === "preview") mountPreview();
+    else stopPreview(false);
     try { history.replaceState(null, "", "#" + name); } catch { }
   }
   function setOpts(sel, nodes, dflt) {
@@ -629,6 +632,218 @@
       $("dailyCount").textContent = dailySeen.size ? `Showing ${fmt(dailySeen.size)} of ${fmt(j.filteredTotal)}` : "";
       say("dailyMsg", "");
     } catch (e) { if (my === seq.daily) oops("dailyMsg")(e); }
+  }
+
+  // ---------- 3D Day 0-100 Harbour Preview tab (lazy-loads vendor/daily3d.js on demand) ----------
+  const D = window.TFF_DAILY || { PIER_MILESTONES: [], milestoneFor: (d) => ({ day: d, en: `Day ${d}`, zh: `第${d}日`, descEn: "", descZh: "" }), nextMilestoneAfter: () => null };
+  const PV_KEY_DAYS = [0, ...((D.PIER_MILESTONES || []).map((m) => m.day).filter((d) => d <= 100))];
+  let pvStage = null, pvLoadP = null, pvPlayTimer = 0, pvWired = false;
+
+  function pvFloorLabel(days) {
+    if (days <= 0) return "G/F 地下";
+    const fl = days >= 14 ? 5 + Math.floor((days - 14) / 3) : (days >= 12 ? 4 : days >= 9 ? 3 : days >= 6 ? 2 : days >= 4 ? 1 : 0);
+    return fl === 0 ? "G/F 地下" : `${fl}F (${fl}樓)`;
+  }
+  function pvHatLabel(days) {
+    if (days >= 100) return "Top Hat 高帽";
+    if (days >= 30) return "Straw Hat 草帽";
+    if (days >= 14) return "Golden Halo 光環";
+    return "None 無";
+  }
+  function pvStageLabel(days) {
+    if (days >= 15) return "Infinite Keep 無限擴建";
+    if (days >= 14) return "14-Day Skyline 5樓完工";
+    if (days >= 7) return "7-Day Achieved 已達7日成就";
+    return "Starter Sprint 起步階段";
+  }
+  function pvAutoSky(days) {
+    if (days >= 21) return "night";
+    if (days >= 13) return "dusk";
+    return "day";
+  }
+  function pvAutoShields(days) {
+    return days >= 14 ? 2 : days >= 7 ? 1 : 0;
+  }
+  function pvResolveState() {
+    const day = Math.max(0, Math.min(100, Number($("pvDay")?.value) || 0));
+    const skyPref = $("pvSky")?.value || "auto";
+    const sky = skyPref === "auto" ? pvAutoSky(day) : skyPref;
+    const avatar = $("pvAvatar")?.value || "crab";
+    const shPref = $("pvShields")?.value || "auto";
+    const shields = shPref === "auto" ? pvAutoShields(day) : Math.max(0, Math.min(2, Number(shPref) || 0));
+    const viewMode = $("pvMode")?.value || "island";
+    return { day, sky, avatar, shields, viewMode };
+  }
+  function pvInfoFor(day) {
+    if (day <= 0) {
+      return {
+        day: 0,
+        en: "3 Fall Crab & Starter Pier",
+        zh: "蟹仔與起步碼頭",
+        descEn: "Empty clay Victoria Harbour pier and starter companion ready for Day 1.",
+        descZh: "漂浮喺維港海面嘅起步黏土碼頭同拍檔，準備好第1日打卡。",
+        isExact: true,
+      };
+    }
+    const exact = (D.PIER_MILESTONES || []).find((m) => m.day === day);
+    if (exact) return { ...exact, isExact: true };
+    const m = D.milestoneFor(day);
+    return { ...m, isExact: false };
+  }
+  function loadDaily3D() {
+    if (window.TFF_DAILY3D) return Promise.resolve(window.TFF_DAILY3D);
+    if (pvLoadP) return pvLoadP;
+    const src = (document.querySelector('meta[name="tff-daily3d"]') || {}).content;
+    if (!src || /%%/.test(src)) return Promise.resolve(null);
+    pvLoadP = new Promise((res) => {
+      const sc = document.createElement("script");
+      sc.src = src;
+      sc.async = true;
+      sc.onload = () => res(window.TFF_DAILY3D || null);
+      sc.onerror = () => { pvLoadP = null; sc.remove(); res(null); };
+      document.head.appendChild(sc);
+    });
+    return pvLoadP;
+  }
+  function stopPreviewPlay() {
+    if (pvPlayTimer) { clearInterval(pvPlayTimer); pvPlayTimer = 0; }
+    if ($("pvPlay")) $("pvPlay").textContent = "Play timelapse";
+  }
+  function stopPreview(resetDay) {
+    stopPreviewPlay();
+    if (pvStage) {
+      try { pvStage.dispose(); } catch {}
+      pvStage = null;
+    }
+    window.__adminPreviewStage = null;
+    if ($("pvStage")) $("pvStage").replaceChildren();
+    if (resetDay && $("pvDay")) $("pvDay").value = "0";
+  }
+  function renderPreviewUI() {
+    if (!$("pvDay")) return;
+    const st = pvResolveState();
+    const info = pvInfoFor(st.day);
+    const nextM = st.day < 100 ? D.nextMilestoneAfter(st.day) : null;
+    const extraFloors = st.day >= 14 ? Math.min(3, Math.floor((st.day - 14) / 8)) : 0;
+
+    $("pvDayBadge").textContent = `Day ${st.day}`;
+    $("pvPrev").disabled = st.day <= 0;
+    $("pvNext").disabled = st.day >= 100;
+
+    $("pvTiles").replaceChildren(
+      tile("Tower height", pvFloorLabel(st.day), extraFloors ? `+${extraFloors} extra saver floor${extraFloors > 1 ? "s" : ""}` : "Core Tong Lau"),
+      tile("Stage", st.day >= 14 ? "Stage 2+" : st.day >= 7 ? "Stage 1" : "Starter", pvStageLabel(st.day)),
+      tile("Crab hat", pvHatLabel(st.day), `Sky: ${st.sky} · Shields: ${st.shields}/2`),
+      tile("Next landmark", nextM ? `Day ${nextM.day}` : "Maxed (100d)", nextM ? `${nextM.en} (${nextM.day - st.day}d away)` : "Day 100 Golden Crab Monument"),
+    );
+
+    const exactTag = info.isExact ? "New landmark" : "Incremental growth";
+    $("pvNowTitle").textContent = `Day ${st.day} · ${info.en} ${info.zh} (${exactTag})`;
+    $("pvNowDesc").textContent = info.descEn || "";
+    $("pvNowDescZh").textContent = info.descZh || "";
+
+    for (const b of $("pvChips").children) {
+      const d = Number(b.dataset.day);
+      b.className = "pv-chip" + (d === st.day ? " active" : d < st.day ? " reached" : "");
+      b.setAttribute("aria-pressed", String(d === st.day));
+    }
+
+    const unlockedDays = PV_KEY_DAYS.filter((d) => d <= st.day);
+    $("pvUnlocked").replaceChildren(...unlockedDays.map((d) => {
+      const m = pvInfoFor(d);
+      const b = el("button", "pv-chip reached", `D${d} · ${m.en}`);
+      b.type = "button";
+      b.title = `${m.zh} (click to trigger movement)`;
+      b.addEventListener("click", () => {
+        if (!pvStage) return;
+        if (st.viewMode === "item") {
+          stopPreviewPlay();
+          $("pvDay").value = String(d);
+          updatePreview();
+        } else {
+          pvStage.pokeMilestone(d);
+          $("pvTip").textContent = `Poked Day ${d}: ${m.en} (${m.zh}).`;
+        }
+      });
+      return b;
+    }));
+
+    if (pvStage) {
+      pvStage.setState({ totalDays: st.day, streak: st.day, shields: st.shields, sky: st.sky, avatar: st.avatar, mood: "idle" });
+      if (st.viewMode === "item") pvStage.inspectMilestone(st.day, { locked: false });
+      else if (pvStage.getMode().mode !== "island") pvStage.inspectMilestone(null);
+    }
+  }
+  function updatePreview() {
+    renderPreviewUI();
+  }
+  function wirePreviewOnce() {
+    if (pvWired || !$("pvDay")) return;
+    pvWired = true;
+    $("pvChips").replaceChildren(...PV_KEY_DAYS.map((d) => {
+      const m = pvInfoFor(d);
+      const b = el("button", "pv-chip", d === 0 ? "D0 Pier" : `D${d}`);
+      b.type = "button";
+      b.dataset.day = String(d);
+      b.title = `Day ${d}: ${m.en} (${m.zh})`;
+      b.setAttribute("aria-label", `Jump to Day ${d}: ${m.en}`);
+      b.addEventListener("click", () => { stopPreviewPlay(); $("pvDay").value = String(d); updatePreview(); });
+      return b;
+    }));
+    $("pvDay").addEventListener("input", () => { stopPreviewPlay(); updatePreview(); });
+    $("pvPrev").addEventListener("click", () => { stopPreviewPlay(); $("pvDay").value = String(Math.max(0, Number($("pvDay").value) - 1)); updatePreview(); });
+    $("pvNext").addEventListener("click", () => { stopPreviewPlay(); $("pvDay").value = String(Math.min(100, Number($("pvDay").value) + 1)); updatePreview(); });
+    for (const id of ["pvSky", "pvAvatar", "pvShields", "pvMode"]) $(id).addEventListener("change", () => updatePreview());
+    $("pvResetCam").addEventListener("click", () => { if (pvStage) pvStage.resetCamera(); });
+    $("pvPlay").addEventListener("click", () => {
+      if (pvPlayTimer) { stopPreviewPlay(); return; }
+      if (Number($("pvDay").value) >= 100) $("pvDay").value = "0";
+      $("pvPlay").textContent = "Pause timelapse";
+      pvPlayTimer = setInterval(() => {
+        if ($("pane-preview").hidden) { stopPreviewPlay(); return; }
+        const next = Number($("pvDay").value) + 1;
+        if (next > 100) { stopPreviewPlay(); return; }
+        $("pvDay").value = String(next);
+        updatePreview();
+      }, 420);
+    });
+  }
+  async function mountPreview() {
+    if (!$("pvStage")) return;
+    wirePreviewOnce();
+    renderPreviewUI();
+    if (pvStage) { try { pvStage.resize(); } catch {} return; }
+    $("pvFallback").hidden = false;
+    $("pvFallbackMsg").textContent = "Loading 3D Harbour engine…";
+    const S3D = await loadDaily3D();
+    if ($("pane-preview").hidden || $("panel").hidden) return;
+    if (!S3D || !S3D.isSupported || !S3D.isSupported()) {
+      $("pvFallbackMsg").textContent = "WebGL 3D is not available in this browser, but the Day 0–100 milestone timeline below still works.";
+      return;
+    }
+    const st = pvResolveState();
+    pvStage = S3D.mount($("pvStage"), {
+      totalDays: st.day,
+      streak: st.day,
+      shields: st.shields,
+      sky: st.sky,
+      avatar: st.avatar,
+      mood: "idle",
+      onTapProp: (payload) => {
+        if (payload && typeof payload.day === "number") {
+          const m = pvInfoFor(payload.day);
+          $("pvTip").textContent = `Tapped Day ${payload.day}: ${m.en} (${m.zh}).`;
+        }
+      },
+    });
+    if (!pvStage) {
+      $("pvFallbackMsg").textContent = "Could not initialise 3D WebGL viewport.";
+      return;
+    }
+    $("pvFallback").hidden = true;
+    pvStage.setVerticalOffset(0);
+    window.__adminPreviewStage = pvStage;
+    if (st.viewMode === "item") pvStage.inspectMilestone(st.day, { locked: false });
   }
 
   // ---------- games table ----------
