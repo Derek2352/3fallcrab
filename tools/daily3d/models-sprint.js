@@ -676,25 +676,25 @@ export function buildIslandBase(kit, hasTower = false) {
   const seaMat = kit.glass(0x28b6cc, 0.72);
   seaMat.roughness = 0.16;
   seaMat.metalness = 0.08;
-  const seaDisc = mesh(new CylinderGeometry(5.65, 5.15, 0.34, 48), seaMat, {
+  const seaDisc = mesh(new CylinderGeometry(6.12, 5.6, 0.34, 48), seaMat, {
     pos: [0, -0.34, 0],
     cast: false,
     recv: true,
   });
-  const seaRim = mesh(new TorusGeometry(5.58, 0.085, 10, 56), kit.clay(0x9df0f7, { rough: 0.35 }), {
+  const seaRim = mesh(new TorusGeometry(6.05, 0.085, 10, 56), kit.clay(0x9df0f7, { rough: 0.35 }), {
     pos: [0, -0.19, 0],
     rot: [Math.PI / 2, 0, 0],
     cast: false,
   });
   const rippleMat = kit.textured("waterRipple", { rough: 0.25, transparent: true, opacity: 0.72, side: DoubleSide });
   rippleMat.depthWrite = false;
-  const ripplePlane = mesh(new PlaneGeometry(11.1, 11.1), rippleMat, {
+  const ripplePlane = mesh(new PlaneGeometry(12.0, 12.0), rippleMat, {
     pos: [0, -0.155, 0],
     rot: [-Math.PI / 2, 0, 0],
     cast: false,
     recv: false,
   });
-  const ripplePlane2 = mesh(new PlaneGeometry(10.6, 10.6), rippleMat, {
+  const ripplePlane2 = mesh(new PlaneGeometry(11.4, 11.4), rippleMat, {
     pos: [0, -0.15, 0],
     rot: [-Math.PI / 2, 0, 0.8],
     cast: false,
@@ -823,7 +823,7 @@ export function buildIslandBase(kit, hasTower = false) {
     for (let i = 0; i < n; i++) {
       const a = i === 0 ? 1.15 : 2.02;
       const bg = new Group();
-      bg.position.set(Math.cos(a) * 4.78, -0.14, Math.sin(a) * 4.78);
+      bg.position.set(Math.cos(a) * 4.94, -0.14, Math.sin(a) * 4.94);
       const ring = mesh(new TorusGeometry(0.26, 0.085, 12, 24), kit.clay(0xf04e3e, { rough: 0.4 }), { rot: [Math.PI / 2, 0, 0] });
       const glow = mesh(new TorusGeometry(0.36, 0.025, 8, 24), kit.emissive(0xffdb58, 0.55, 1.35), { rot: [Math.PI / 2, 0, 0], cast: false });
       for (let s = 0; s < 4; s++) {
@@ -1452,7 +1452,7 @@ function buildDay7Ferry(kit) {
 
   // Coral-and-White Insurance Net (保險網) Lifebuoy + Golden Safety-Net Ring clear of hull corner
   const buoy = new Group();
-  buoy.position.set(0.84, 0.14, 0.56);
+  buoy.position.set(0.84, 0.14, 0.46);
   buoy.add(
     mesh(new TorusGeometry(0.22, 0.075, 14, 28), kit.enamel(0xf04e3e, { rough: 0.24 }), { rot: [Math.PI / 2, 0, 0] }),
     mesh(new TorusGeometry(0.32, 0.02, 8, 28), brass, { rot: [Math.PI / 2, 0, 0] }),

@@ -651,8 +651,8 @@ function mount(containerEl, opts = {}) {
     else if (d >= 6) { y = 1.32; rDesk = 14.0; }
     else if (d >= 4) { y = 1.02; rDesk = 13.2; }
 
-    // Ensure full circular floating island fits cleanly inside narrow portrait screens (390px) without cropping!
-    const halfIsland = d >= 14 ? 4.95 : 4.65;
+    // Ensure full circular floating island + harbour vessels fit cleanly inside narrow portrait screens (390px) without cropping!
+    const halfIsland = d >= 7 ? 5.35 : 4.95;
     const rWidth = isPortrait ? halfIsland / Math.max(0.14, tanHalfH * 0.96) : 0;
     const r = Math.max(rDesk, rWidth);
     return {
@@ -748,25 +748,31 @@ function mount(containerEl, opts = {}) {
       addPlaced(buildSprintMilestone(14, kit), [tx, topY, tz], 0.008, 1);
     }
 
+    // Tangential harbour vessel placement: sails counter-clockwise around the pier at radius r
+    // with local +Z facing outward into the harbour (clear of seawall & pilings at r <= 4.44).
+    const placeHarbourVessel = (rig, r, angle, scale = 0.9, y = -0.22) => {
+      addPlaced(rig, [Math.cos(angle) * r, y, Math.sin(angle) * r], Math.PI / 2 - angle, scale);
+    };
+
     // Perimeter Pier & Harbour Landmarks (cozy centered showcase on Day 0-3, harmonious 360° pier on Day 4+!)
     if (d >= 1) addPlaced(buildSprintMilestone(1, kit), hasTower ? [-1.68, 0, 1.62] : [-1.48, 0, 0.72], 0.36, hasTower ? 0.88 : 0.98);
     if (d >= 2) addPlaced(buildSprintMilestone(2, kit), hasTower ? [1.82, 0, 1.48] : [1.52, 0, 0.64], -0.46, hasTower ? 0.78 : 0.88);
     if (d >= 3) addPlaced(buildSprintMilestone(3, kit), hasTower ? [2.56, 0, 0.06] : [1.72, 0, -0.95], -0.9, hasTower ? 0.78 : 0.84);
     if (d >= 5) addPlaced(buildSprintMilestone(5, kit), [-2.38, 0, 0.36], 0.92, 0.82);
-    if (d >= 7) addPlaced(buildSprintMilestone(7, kit), [3.72, -0.22, 3.05], -0.58, 0.9);
+    if (d >= 7) placeHarbourVessel(buildSprintMilestone(7, kit), 5.14, 0.68, 0.88);
     if (d >= 8) addPlaced(buildSprintMilestone(8, kit), [-2.18, 0, -1.2], -0.52, 0.82);
     if (d >= 10) addPlaced(buildSprintMilestone(10, kit), [-3.22, 0, -0.45], 0.52, 0.92);
     if (d >= 11) addPlaced(buildSprintMilestone(11, kit), [-1.14, 0, 2.52], 0.28, 0.72);
-    if (d >= 13) addPlaced(buildSprintMilestone(13, kit), [-3.82, -0.22, 2.95], 0.68, 0.92);
+    if (d >= 13) placeHarbourVessel(buildSprintMilestone(13, kit), 5.18, 2.46, 0.9);
 
     // Post-14 Infinite HK Landmarks
-    if (d >= 18) addPlaced(buildInfiniteMilestone(18, kit, { island: true }), [1.65, -0.22, 4.42], 0, 0.88);
+    if (d >= 18) addPlaced(buildInfiniteMilestone(18, kit, { island: true }), [Math.cos(0.16) * 5.16, -0.22, Math.sin(0.16) * 5.16], 0, 0.88);
     if (d >= 21) addPlaced(buildInfiniteMilestone(21, kit, { island: true }), [0.0, 0, -2.85], 0, 0.9);
     if (d >= 25) addPlaced(buildInfiniteMilestone(25, kit, { island: true }), [2.75, 0, 1.84], -0.48, 0.78);
     if (d >= 30) addPlaced(buildInfiniteMilestone(30, kit, { island: true }), [2.62, 0, -1.42], -2.22, 0.78);
     if (d >= 35) addPlaced(buildInfiniteMilestone(35, kit, { island: true }), [1.46, 0, 2.66], -0.42, 0.72);
     if (d >= 45) addPlaced(buildInfiniteMilestone(45, kit, { island: true }), [3.28, 0, -0.32], -0.55, 0.88);
-    if (d >= 60) addPlaced(buildInfiniteMilestone(60, kit, { island: true }), [4.45, -0.22, -1.85], -1.95, 0.9);
+    if (d >= 60) placeHarbourVessel(buildInfiniteMilestone(60, kit, { island: true }), 5.2, -0.38, 0.9);
     if (d >= 75) addPlaced(buildInfiniteMilestone(75, kit, { island: true }), [-2.18, -0.05, -2.96], 0.35, 0.95);
     if (d >= 90) addPlaced(buildInfiniteMilestone(90, kit, { island: true }), [2.18, -0.05, -2.88], -0.4, 0.92);
     if (d >= 100) addPlaced(buildInfiniteMilestone(100, kit, { island: true }), [-0.22, 0, 3.22], 0, 0.74);
@@ -1182,7 +1188,8 @@ function mount(containerEl, opts = {}) {
     camera.aspect = prevW / Math.max(1, prevH);
     curVerticalOffset = prevOff;
     applyCamera();
-    renderer.render(scene, camera);
+    if (isSoftwareGL) scheduleImmediateRender();
+    else renderer.render(scene, camera);
     return url;
   }
 
@@ -1205,6 +1212,14 @@ function mount(containerEl, opts = {}) {
       lastNow = now;
       return;
     }
+    if (isSoftwareGL && containerEl.closest("[inert]")) {
+      softTimerId = setTimeout(() => {
+        softTimerId = 0;
+        if (!disposed && !document.hidden && !rafId) rafId = requestAnimationFrame(tick);
+      }, 320);
+      return;
+    }
+
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
     const reduce = reduceMotion();
@@ -1270,7 +1285,7 @@ function mount(containerEl, opts = {}) {
       softTimerId = setTimeout(() => {
         softTimerId = 0;
         if (!disposed && !document.hidden && !rafId) rafId = requestAnimationFrame(tick);
-      }, busy ? 40 : 180);
+      }, busy ? 60 : 320);
     } else {
       rafId = requestAnimationFrame(tick);
     }
