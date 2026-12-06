@@ -680,14 +680,16 @@ function mount(containerEl, opts = {}) {
     const d = state.totalDays;
     const extraFloors = d >= 14 ? Math.min(3, Math.floor((d - 14) / 8)) : 0;
     let y = 0.62, rDesk = 12.6;
-    if (d >= 14) { y = 2.62 + extraFloors * 0.68; rDesk = 23.2 + extraFloors * 2.2; }
+    if (d >= 105) { y = 2.45 + extraFloors * 0.56; rDesk = 26.2 + extraFloors * 1.9; }
+    else if (d >= 75) { y = 2.52 + extraFloors * 0.62; rDesk = 24.8 + extraFloors * 2.0; }
+    else if (d >= 14) { y = 2.62 + extraFloors * 0.68; rDesk = 23.2 + extraFloors * 2.2; }
     else if (d >= 12) { y = 1.95; rDesk = 16.6; }
     else if (d >= 9) { y = 1.62; rDesk = 15.2; }
     else if (d >= 6) { y = 1.32; rDesk = 14.0; }
     else if (d >= 4) { y = 1.02; rDesk = 13.2; }
 
-    // Ensure full circular floating island + harbour vessels fit cleanly inside narrow portrait screens (390px) without cropping!
-    const halfIsland = d >= 7 ? 5.35 : 4.95;
+    // Ensure full circular floating island + full 180-day harbour sea ring fit cleanly inside narrow portrait screens (390px)!
+    const halfIsland = d >= 105 ? 6.85 : (d >= 75 ? 6.35 : (d >= 7 ? 5.55 : 4.95));
     const rWidth = isPortrait ? halfIsland / Math.max(0.14, tanHalfH * 0.96) : 0;
     const r = Math.max(rDesk, rWidth);
     return {
@@ -728,13 +730,19 @@ function mount(containerEl, opts = {}) {
     markShadowDirty();
   }
 
+  const WATER_PROPS = new Set([
+    "ferry", "junk", "treasure", "gulls",
+    "sampan", "watertaxi", "jumbo", "dragonboat", "fireboat", "dolphins", "hydrofoil", "lotusfleet", "regatta",
+  ]);
+  const WATER_DAYS = new Set([7, 13, 18, 60, 105, 114, 125, 135, 145, 155, 165, 172, 180]);
+
   function tapKindFor(prop) {
     const p = String(prop || "");
-    if (p === "ferry" || p === "junk" || p === "treasure" || p === "gulls") return "water";
+    if (WATER_PROPS.has(p)) return "water";
     if (p === "tram") return "tram";
     if (
       p === "floor1" || p === "neon" || p === "laundry" || p === "loft" || p === "sprint14"
-      || p === "lighthouse" || p === "twilight" || p === "clock"
+      || p === "lighthouse" || p === "twilight" || p === "clock" || p === "lionrock" || p === "peaktram"
       || p.startsWith("brick_") || p.startsWith("wing_")
     ) {
       return "arch";
@@ -870,7 +878,7 @@ function mount(containerEl, opts = {}) {
     else if (state.avatar === "jackie") compRig = buildHumanFigurine(kit, "jackie", hat);
     else compRig = buildCrab(kit, hat);
     if (hasTower) {
-      addPlaced(compRig, [0.0, 0.0, 1.92], 0, state.avatar === "crab" ? 0.94 : 0.74);
+      addPlaced(compRig, [0.0, 0.0, 1.78], 0, state.avatar === "crab" ? 0.90 : 0.72);
     } else {
       addPlaced(compRig, [0.0, 0.025, 0.35], 0, state.avatar === "crab" ? 1.12 : 0.88);
     }
@@ -895,39 +903,52 @@ function mount(containerEl, opts = {}) {
 
     // Tangential harbour vessel placement: sails counter-clockwise around the pier at radius r
     // with local +Z facing outward into the harbour (clear of seawall & pilings at r <= 4.44).
-    const placeHarbourVessel = (rig, r, angle, scale = 0.9, y = -0.22) => {
+    const placeHarbourVessel = (rig, r, angle, scale = 0.86, y = -0.22) => {
       addPlaced(rig, [Math.cos(angle) * r, y, Math.sin(angle) * r], Math.PI / 2 - angle, scale);
     };
 
-    // Perimeter Pier & Harbour Landmarks (cozy centered showcase on Day 0-3, harmonious 360° pier on Day 4+!)
-    if (d >= 1) addPlaced(buildSprintMilestone(1, kit), hasTower ? [-1.68, 0, 1.62] : [-1.48, 0, 0.72], 0.36, hasTower ? 0.88 : 0.98);
-    if (d >= 2) addPlaced(buildSprintMilestone(2, kit), hasTower ? [1.82, 0, 1.48] : [1.52, 0, 0.64], -0.46, hasTower ? 0.78 : 0.88);
-    if (d >= 3) addPlaced(buildSprintMilestone(3, kit), hasTower ? [2.56, 0, 0.06] : [1.72, 0, -0.95], -0.9, hasTower ? 0.78 : 0.84);
-    if (d >= 5) addPlaced(buildSprintMilestone(5, kit), [-2.38, 0, 0.36], 0.92, 0.82);
-    if (d >= 7) placeHarbourVessel(buildSprintMilestone(7, kit), 5.14, 0.68, 0.88);
-    if (d >= 8) addPlaced(buildSprintMilestone(8, kit), [-2.18, 0, -1.2], -0.52, 0.82);
-    if (d >= 10) addPlaced(buildSprintMilestone(10, kit), [-3.22, 0, -0.45], 0.52, 0.92);
-    if (d >= 11) addPlaced(buildSprintMilestone(11, kit), [-1.14, 0, 2.52], 0.28, 0.72);
-    if (d >= 13) placeHarbourVessel(buildSprintMilestone(13, kit), 5.18, 2.46, 0.9);
+    // Collision-free Pier Deck Ring (Days 1-100 on wooden deck r <= 3.85, zero overlap with tower/bollards/shrubs!)
+    if (d >= 1) addPlaced(buildSprintMilestone(1, kit), hasTower ? [-2.38, 0, 2.02] : [-1.48, 0, 0.72], hasTower ? 0.32 : 0.36, hasTower ? 0.78 : 0.98);
+    if (d >= 2) addPlaced(buildSprintMilestone(2, kit), hasTower ? [2.38, 0, 1.86] : [1.52, 0, 0.64], hasTower ? -0.22 : -0.46, hasTower ? 0.68 : 0.88);
+    if (d >= 3) addPlaced(buildSprintMilestone(3, kit), hasTower ? [3.08, 0, 0.56] : [1.72, 0, -0.95], hasTower ? 0.48 : -0.9, hasTower ? 0.72 : 0.84);
+    if (d >= 5) addPlaced(buildSprintMilestone(5, kit), [-3.02, 0, 0.80], -0.55, 0.72);
+    if (d >= 7) placeHarbourVessel(buildSprintMilestone(7, kit), 5.24, 0.68, 0.86);
+    if (d >= 8) addPlaced(buildSprintMilestone(8, kit), [-1.24, 0, -2.86], -2.65, 0.72);
+    if (d >= 10) addPlaced(buildSprintMilestone(10, kit), [-3.12, 0, -0.62], -0.82, 0.82);
+    if (d >= 11) addPlaced(buildSprintMilestone(11, kit), [-1.30, 0, 2.94], -0.28, 0.66);
+    if (d >= 13) placeHarbourVessel(buildSprintMilestone(13, kit), 5.24, 2.58, 0.86);
 
-    // Post-14 Infinite HK Landmarks
-    if (d >= 18) addPlaced(buildInfiniteMilestone(18, kit, { island: true }), [Math.cos(0.16) * 5.16, -0.22, Math.sin(0.16) * 5.16], 0, 0.88);
-    if (d >= 21) addPlaced(buildInfiniteMilestone(21, kit, { island: true }), [0.0, 0, -2.85], 0, 0.9);
-    if (d >= 25) addPlaced(buildInfiniteMilestone(25, kit, { island: true }), [2.75, 0, 1.84], -0.48, 0.78);
-    if (d >= 30) addPlaced(buildInfiniteMilestone(30, kit, { island: true }), [2.62, 0, -1.42], -2.22, 0.78);
-    if (d >= 35) addPlaced(buildInfiniteMilestone(35, kit, { island: true }), [1.46, 0, 2.66], -0.42, 0.72);
-    if (d >= 45) addPlaced(buildInfiniteMilestone(45, kit, { island: true }), [3.28, 0, -0.32], -0.55, 0.88);
-    if (d >= 60) placeHarbourVessel(buildInfiniteMilestone(60, kit, { island: true }), 5.2, -0.38, 0.9);
-    if (d >= 75) addPlaced(buildInfiniteMilestone(75, kit, { island: true }), [-2.18, -0.05, -2.96], 0.35, 0.95);
-    if (d >= 90) addPlaced(buildInfiniteMilestone(90, kit, { island: true }), [2.18, -0.05, -2.88], -0.4, 0.92);
-    if (d >= 100) addPlaced(buildInfiniteMilestone(100, kit, { island: true }), [-0.22, 0, 3.22], 0, 0.74);
+    // Post-14 Infinite HK Landmarks (Pier Ring + Rear Harbour Mountain Islets + 360° Sea Fleet up to Day 180!)
+    if (d >= 18) addPlaced(buildInfiniteMilestone(18, kit, { island: true }), [Math.cos(0.12) * 5.02, -0.22, Math.sin(0.12) * 5.02], 0, 0.84);
+    if (d >= 21) addPlaced(buildInfiniteMilestone(21, kit, { island: true }), [0.16, 0, -3.04], 0, 0.84);
+    if (d >= 25) addPlaced(buildInfiniteMilestone(25, kit, { island: true }), [-2.44, 0, -1.92], 0.35, 0.68);
+    if (d >= 30) addPlaced(buildInfiniteMilestone(30, kit, { island: true }), [1.96, 0, -2.32], -0.70, 0.72);
+    if (d >= 35) addPlaced(buildInfiniteMilestone(35, kit, { island: true }), [1.32, 0, 2.94], 0.42, 0.66);
+    if (d >= 45) addPlaced(buildInfiniteMilestone(45, kit, { island: true }), [3.04, 0, -0.96], 0.45, 0.80);
+    if (d >= 60) placeHarbourVessel(buildInfiniteMilestone(60, kit, { island: true }), 5.32, -0.36, 0.86);
+    // Lion Rock & Victoria Peak rise naturally on sculpted granite sea-islets in the rear harbour water!
+    if (d >= 75) addPlaced(buildInfiniteMilestone(75, kit, { island: true }), [Math.cos(-2.24) * 5.94, -0.22, Math.sin(-2.24) * 5.94], 0.48, 0.84);
+    if (d >= 90) addPlaced(buildInfiniteMilestone(90, kit, { island: true }), [Math.cos(-0.92) * 5.94, -0.22, Math.sin(-0.92) * 5.94], -0.44, 0.82);
+    if (d >= 100) addPlaced(buildInfiniteMilestone(100, kit, { island: true }), [0.0, 0, 3.24], 0, 0.68);
 
-    // Day 101+ Procedural Golden Skyline Wings every +14 days
-    if (d >= 114) {
-      const wings = Math.min(4, Math.floor((d - 100) / 14));
-      const wingSpots = [[-1.2, -3.28], [1.2, -3.28], [-3.25, -2.18], [3.25, -2.18]];
+    // Days 105-180 Victoria Harbour 360° Sea Fleet
+    if (d >= 105) placeHarbourVessel(buildInfiniteMilestone(105, kit, { island: true }), 6.28, 2.86, 0.86);
+    if (d >= 114) placeHarbourVessel(buildInfiniteMilestone(114, kit, { island: true }), 6.26, 0.34, 0.86);
+    if (d >= 125) placeHarbourVessel(buildInfiniteMilestone(125, kit, { island: true }), 5.62, -3.04, 0.86);
+    if (d >= 135) placeHarbourVessel(buildInfiniteMilestone(135, kit, { island: true }), 6.34, 2.24, 0.88);
+    if (d >= 145) placeHarbourVessel(buildInfiniteMilestone(145, kit, { island: true }), 6.02, -1.57, 0.86);
+    if (d >= 155) addPlaced(buildInfiniteMilestone(155, kit, { island: true }), [Math.cos(1.66) * 6.26, -0.20, Math.sin(1.66) * 6.26], -0.22, 0.88);
+    if (d >= 165) placeHarbourVessel(buildInfiniteMilestone(165, kit, { island: true }), 6.34, -2.66, 0.84);
+    if (d >= 172) addPlaced(buildInfiniteMilestone(172, kit, { island: true }), [Math.cos(-0.08) * 6.22, -0.20, Math.sin(-0.08) * 6.22], 0.25, 0.88);
+    if (d >= 180) placeHarbourVessel(buildInfiniteMilestone(180, kit, { island: true }), 6.20, 1.04, 0.86);
+
+    // Day 181+ Procedural Golden Skyline Wings every +14 days (floating harbour pontoons in outer pockets!)
+    if (d >= 194) {
+      const wings = Math.min(4, Math.floor((d - 180) / 14));
+      const wingAngles = [0.68, 2.58, -0.58, -1.94];
       for (let w = 0; w < wings; w++) {
-        addPlaced(buildSkylineWing(100 + (w + 1) * 14, kit), [wingSpots[w][0], 0, wingSpots[w][1]], 0, 0.76);
+        const a = wingAngles[w];
+        addPlaced(buildSkylineWing(180 + (w + 1) * 14, kit, { island: true }), [Math.cos(a) * 6.56, -0.22, Math.sin(a) * 6.56], Math.PI / 2 - a, 0.68);
       }
     }
 
@@ -971,7 +992,7 @@ function mount(containerEl, opts = {}) {
     const maxDim = Math.max(size.x, size.y, size.z, 0.4);
     const sc = MathUtils.clamp(2.38 / maxDim, 0.55, 2.15);
 
-    const isWaterPiece = day === 7 || day === 13 || day === 18 || day === 60;
+    const isWaterPiece = WATER_DAYS.has(day);
     coaster.boatPond.visible = isWaterPiece;
     coaster.itemShadow.visible = !isWaterPiece;
     const baseLift = isWaterPiece ? 0.175 : 0.16;
@@ -1453,7 +1474,7 @@ function mount(containerEl, opts = {}) {
     }
 
     skyRig.anim(elapsed, reduce);
-    focusAura.anim(elapsed, mode === "item", state.totalDays >= 4 ? 1.92 : 0.35);
+    focusAura.anim(elapsed, mode === "item", state.totalDays >= 4 ? 1.78 : 0.35);
     celebFX.update(dt);
     applyCamera();
     renderer.render(scene, camera);

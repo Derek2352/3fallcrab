@@ -202,8 +202,8 @@ return D.milestoneFor(d);
 function showcaseDays() {
 const days = [0, ...D.PIER_MILESTONES.map((m) => m.day)];
 const cur = state.profile.totalDays || 0;
-if (cur > 100) {
-for (let w = 114; w <= cur + 14; w += 14) days.push(w);
+if (cur > 180) {
+for (let w = 194; w <= cur + 14; w += 14) days.push(w);
 if (!days.includes(cur)) days.push(cur);
 }
 return [...new Set(days)].sort((a, b) => a - b);

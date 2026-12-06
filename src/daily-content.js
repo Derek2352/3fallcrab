@@ -655,6 +655,16 @@
     { day: 75, prop: "lionrock", en: "Lion Rock Trail Pavilion", zh: "獅子山涼亭地標", descEn: "A clay pavilion crowns Lion Rock behind the skyline.", descZh: "背後獅子山頂起好小涼亭，守護成個海傍。" },
     { day: 90, prop: "peaktram", en: "Peak Sky Terrace (90 Days)", zh: "90日山頂凌霄觀景台", descEn: "Three months of steady habits, and your tower crowns the harbour skyline.", descZh: "堅持90日理財習慣，你座小天地已經成為維港最靚風景。" },
     { day: 100, prop: "centennial", en: "Day 100 Golden Crab Statue + Top Hat", zh: "百日金蟹像＋高帽禮服", descEn: "100 check-ins! A golden Crab monument and Top Hat celebrate your streak.", descZh: "第100日達成！海傍豎立金色蟹仔紀念像，蟹仔戴上高帽慶祝。" },
+    // Days 105-180 Victoria Harbour 360° Sea Fleet
+    { day: 105, prop: "sampan", en: "Aberdeen Sampan Boat", zh: "香港仔艇仔船", descEn: "A traditional wooden sampan with woven bamboo canopy and warm congee bowl glides into the harbour.", descZh: "掛住小燈籠嘅傳統木艇仔船駛入維港，船頭仲有碗暖笠笠艇仔粥。" },
+    { day: 114, prop: "watertaxi", en: "Harbour Kaito Water Taxi", zh: "維港街渡小輪", descEn: "A classic blue-and-white Hong Kong Kaito ferry starts shuttling across your outer channel.", descZh: "經典藍白街渡小輪加入外港航道，陪你穩健航行每星期。" },
+    { day: 125, prop: "jumbo", en: "Floating Seafood Pavilion", zh: "海上海鮮舫", descEn: "A two-tier vermilion-and-gold floating palace lights up the western harbour water.", descZh: "兩層紅金海鮮舫亮起宮燈，為西面海面增添懷舊港味。" },
+    { day: 135, prop: "dragonboat", en: "Victoria Harbour Dragon Boat", zh: "維港競渡龍舟", descEn: "A carved golden-prow dragon boat rows steadily in rhythm around your pier.", descZh: "金龍頭龍舟配合鼓聲齊齊划槳，幫你把理財節奏划得更穩。" },
+    { day: 145, prop: "fireboat", en: "Harbour Marine Fireboat", zh: "維港滅火輪", descEn: "A crimson harbour fireboat stands guard between Lion Rock and The Peak with shimmering water arcs.", descZh: "紅色滅火輪駐守獅子山同太平山之間，噴出水柱守護你嘅儲蓄防線。" },
+    { day: 155, prop: "dolphins", en: "HK Pink Dolphin Pod", zh: "中華白海豚群", descEn: "Three pastel pink Hong Kong dolphins leap joyfully across the front harbour waves.", descZh: "三隻粉紅色中華白海豚喺前港海面躍起，見證你五個月嘅堅持。" },
+    { day: 165, prop: "hydrofoil", en: "Express Harbour Hydrofoil", zh: "噴射飛航水翼船", descEn: "A sleek red-and-white hydrofoil skims across the outer sea channel leaving twin foam wakes.", descZh: "紅白水翼船高速掠過外港海面，代表你嘅長線複利漸見速度。" },
+    { day: 172, prop: "lotusfleet", en: "Harbour Wishing Lotus Lanterns", zh: "維港許願荷花燈", descEn: "Five handcrafted clay lotus lanterns drift warmly on emerald lily pads across the eastern water.", descZh: "五盞手作荷花許願燈浮喺東面海面，夜幕下閃住溫柔燭光。" },
+    { day: 180, prop: "regatta", en: "Day 180 Harbour Fireworks Barge", zh: "180日維港煙花慶典躉船", descEn: "Half a year of daily habits! A golden celebration barge fills the full 360° harbour with fireworks.", descZh: "半年理財打卡圓滿達成！金色煙花躉船壓軸進駐，成個維港海面熱鬧綻放。" },
   ];
 
   function milestoneFor(day) {
@@ -662,8 +672,8 @@
     const exact = PIER_MILESTONES.find((m) => m.day === d);
     if (exact) return exact;
     if (d <= 14) return PIER_MILESTONES[d - 1];
-    if (d > 100 && (d - 100) % 14 === 0) {
-      const wing = Math.floor((d - 100) / 14);
+    if (d > 180 && (d - 180) % 14 === 0) {
+      const wing = Math.floor((d - 180) / 14);
       return {
         day: d,
         prop: "wing_" + wing,
@@ -688,7 +698,7 @@
     if (d < 14) return PIER_MILESTONES[d];
     const fixed = PIER_MILESTONES.find((m) => m.day > d);
     if (fixed) return fixed;
-    const nextWing = 100 + (Math.floor((Math.max(100, d) - 100) / 14) + 1) * 14;
+    const nextWing = 180 + (Math.floor((Math.max(180, d) - 180) / 14) + 1) * 14;
     return milestoneFor(nextWing);
   }
 

@@ -676,26 +676,26 @@ export function buildIslandBase(kit, hasTower = false) {
   const seaMat = kit.glass(0x28b6cc, 0.72).clone();
   seaMat.roughness = 0.16;
   seaMat.metalness = 0.08;
-  const seaDisc = mesh(new CylinderGeometry(6.12, 5.6, 0.34, 48), seaMat, {
+  const seaDisc = mesh(new CylinderGeometry(7.36, 6.78, 0.34, 56), seaMat, {
     pos: [0, -0.34, 0],
     cast: false,
     recv: true,
   });
   const seaRimMat = kit.clay(0x9df0f7, { rough: 0.35 }).clone();
-  const seaRim = mesh(new TorusGeometry(6.05, 0.085, 10, 56), seaRimMat, {
+  const seaRim = mesh(new TorusGeometry(7.28, 0.09, 10, 64), seaRimMat, {
     pos: [0, -0.19, 0],
     rot: [Math.PI / 2, 0, 0],
     cast: false,
   });
   const rippleMat = kit.textured("waterRipple", { rough: 0.25, transparent: true, opacity: 0.72, side: DoubleSide });
   rippleMat.depthWrite = false;
-  const ripplePlane = mesh(new PlaneGeometry(12.0, 12.0), rippleMat, {
+  const ripplePlane = mesh(new PlaneGeometry(14.5, 14.5), rippleMat, {
     pos: [0, -0.155, 0],
     rot: [-Math.PI / 2, 0, 0],
     cast: false,
     recv: false,
   });
-  const ripplePlane2 = mesh(new PlaneGeometry(11.4, 11.4), rippleMat, {
+  const ripplePlane2 = mesh(new PlaneGeometry(13.9, 13.9), rippleMat, {
     pos: [0, -0.15, 0],
     rot: [-Math.PI / 2, 0, 0.8],
     cast: false,
@@ -758,7 +758,7 @@ export function buildIslandBase(kit, hasTower = false) {
   }
 
   // 6. 4 Mooring Bollards + Coiled Hemp Rope + Front Brass Dedication Plaque
-  const bollardAngles = [0.52, 2.62, -0.55, -2.58];
+  const bollardAngles = [0.46, 2.68, -0.48, -2.66];
   bollardAngles.forEach((a, idx) => {
     const bx = Math.cos(a) * 3.82, bz = Math.sin(a) * 3.82;
     const bg = new Group();
@@ -796,7 +796,7 @@ export function buildIslandBase(kit, hasTower = false) {
   const bushLight = kit.clay(0x58c479, { rough: 0.54 });
   const rockMat = kit.clay(0x9ca5ae, { rough: 0.6 });
   const shrubSpots = [
-    [-3.15, -2.05, 1.05], [-2.55, -2.75, 0.85], [2.6, -2.65, 0.95], [3.2, -1.95, 0.8], [0.0, -3.55, 1.15],
+    [-3.48, -1.52, 0.72], [3.28, -2.08, 0.72], [-0.58, -3.62, 0.72], [1.06, -3.52, 0.72],
   ];
   shrubSpots.forEach(([sx, sz, sc], idx) => {
     const sg = new Group();
@@ -822,9 +822,9 @@ export function buildIslandBase(kit, hasTower = false) {
     shieldBuoys.length = 0;
     const n = Math.max(0, Math.min(2, count | 0));
     for (let i = 0; i < n; i++) {
-      const a = i === 0 ? 1.15 : 2.02;
+      const a = i === 0 ? 1.24 : 1.90;
       const bg = new Group();
-      bg.position.set(Math.cos(a) * 4.94, -0.14, Math.sin(a) * 4.94);
+      bg.position.set(Math.cos(a) * 4.92, -0.14, Math.sin(a) * 4.92);
       const ring = mesh(new TorusGeometry(0.26, 0.085, 12, 24), kit.clay(0xf04e3e, { rough: 0.4 }), { rot: [Math.PI / 2, 0, 0] });
       const glow = mesh(new TorusGeometry(0.36, 0.025, 8, 24), kit.emissive(0xffdb58, 0.55, 1.35), { rot: [Math.PI / 2, 0, 0], cast: false });
       for (let s = 0; s < 4; s++) {

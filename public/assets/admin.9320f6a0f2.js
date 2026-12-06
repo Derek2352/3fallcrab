@@ -590,7 +590,8 @@ say("dailyMsg", "");
 } catch (e) { if (my === seq.daily) oops("dailyMsg")(e); }
 }
 const D = window.TFF_DAILY || { PIER_MILESTONES: [], milestoneFor: (d) => ({ day: d, en: `Day ${d}`, zh: `第${d}日`, descEn: "", descZh: "" }), nextMilestoneAfter: () => null };
-const PV_KEY_DAYS = [0, ...((D.PIER_MILESTONES || []).map((m) => m.day).filter((d) => d <= 100))];
+const PV_MAX_DAY = 180;
+const PV_KEY_DAYS = [0, ...((D.PIER_MILESTONES || []).map((m) => m.day).filter((d) => d <= PV_MAX_DAY))];
 let pvStage = null, pvLoadP = null, pvPlayTimer = 0, pvWired = false;
 function pvFloorLabel(days) {
 if (days <= 0) return "G/F 地下";
@@ -618,7 +619,7 @@ function pvAutoShields(days) {
 return days >= 14 ? 2 : days >= 7 ? 1 : 0;
 }
 function pvResolveState() {
-const day = Math.max(0, Math.min(100, Number($("pvDay")?.value) || 0));
+const day = Math.max(0, Math.min(PV_MAX_DAY, Number($("pvDay")?.value) || 0));
 const skyPref = $("pvSky")?.value || "auto";
 const sky = skyPref === "auto" ? pvAutoSky(day) : skyPref;
 const avatar = $("pvAvatar")?.value || "crab";
@@ -676,16 +677,16 @@ function renderPreviewUI() {
 if (!$("pvDay")) return;
 const st = pvResolveState();
 const info = pvInfoFor(st.day);
-const nextM = st.day < 100 ? D.nextMilestoneAfter(st.day) : null;
+const nextM = st.day < PV_MAX_DAY ? D.nextMilestoneAfter(st.day) : null;
 const extraFloors = st.day >= 14 ? Math.min(3, Math.floor((st.day - 14) / 8)) : 0;
 $("pvDayBadge").textContent = `Day ${st.day}`;
 $("pvPrev").disabled = st.day <= 0;
-$("pvNext").disabled = st.day >= 100;
+$("pvNext").disabled = st.day >= PV_MAX_DAY;
 $("pvTiles").replaceChildren(
 tile("Tower height", pvFloorLabel(st.day), extraFloors ? `+${extraFloors} extra saver floor${extraFloors > 1 ? "s" : ""}` : "Core Tong Lau"),
 tile("Stage", st.day >= 14 ? "Stage 2+" : st.day >= 7 ? "Stage 1" : "Starter", pvStageLabel(st.day)),
 tile("Crab hat", pvHatLabel(st.day), `Sky: ${st.sky} · Shields: ${st.shields}/2`),
-tile("Next landmark", nextM ? `Day ${nextM.day}` : "Maxed (100d)", nextM ? `${nextM.en} (${nextM.day - st.day}d away)` : "Day 100 Golden Crab Monument"),
+tile("Next landmark", nextM ? `Day ${nextM.day}` : `Maxed (${PV_MAX_DAY}d)`, nextM ? `${nextM.en} (${nextM.day - st.day}d away)` : "Day 180 Harbour Fireworks Barge"),
 );
 const exactTag = info.isExact ? "New landmark" : "Incremental growth";
 $("pvNowTitle").textContent = `Day ${st.day} · ${info.en} ${info.zh} (${exactTag})`;
@@ -739,20 +740,20 @@ return b;
 }));
 $("pvDay").addEventListener("input", () => { stopPreviewPlay(); updatePreview(); });
 $("pvPrev").addEventListener("click", () => { stopPreviewPlay(); $("pvDay").value = String(Math.max(0, Number($("pvDay").value) - 1)); updatePreview(); });
-$("pvNext").addEventListener("click", () => { stopPreviewPlay(); $("pvDay").value = String(Math.min(100, Number($("pvDay").value) + 1)); updatePreview(); });
+$("pvNext").addEventListener("click", () => { stopPreviewPlay(); $("pvDay").value = String(Math.min(PV_MAX_DAY, Number($("pvDay").value) + 1)); updatePreview(); });
 for (const id of ["pvSky", "pvAvatar", "pvShields", "pvMode"]) $(id).addEventListener("change", () => updatePreview());
 $("pvResetCam").addEventListener("click", () => { if (pvStage) pvStage.resetCamera(); });
 $("pvPlay").addEventListener("click", () => {
 if (pvPlayTimer) { stopPreviewPlay(); return; }
-if (Number($("pvDay").value) >= 100) $("pvDay").value = "0";
+if (Number($("pvDay").value) >= PV_MAX_DAY) $("pvDay").value = "0";
 $("pvPlay").textContent = "Pause timelapse";
 pvPlayTimer = setInterval(() => {
 if ($("pane-preview").hidden) { stopPreviewPlay(); return; }
 const next = Number($("pvDay").value) + 1;
-if (next > 100) { stopPreviewPlay(); return; }
+if (next > PV_MAX_DAY) { stopPreviewPlay(); return; }
 $("pvDay").value = String(next);
 updatePreview();
-}, 420);
+}, 360);
 });
 }
 async function mountPreview() {
@@ -765,7 +766,7 @@ $("pvFallbackMsg").textContent = "Loading 3D Harbour engine…";
 const S3D = await loadDaily3D();
 if ($("pane-preview").hidden || $("panel").hidden) return;
 if (!S3D || !S3D.isSupported || !S3D.isSupported()) {
-$("pvFallbackMsg").textContent = "WebGL 3D is not available in this browser, but the Day 0–100 milestone timeline below still works.";
+$("pvFallbackMsg").textContent = "WebGL 3D is not available in this browser, but the Day 0 to Day 180 milestone timeline below still works.";
 return;
 }
 const st = pvResolveState();

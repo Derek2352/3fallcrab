@@ -153,6 +153,8 @@ test("daily-content schema: 40 unique questions, sequential Days 1-14, valid ite
   assert.notEqual(inf2.id, inf1.id);
   assert.equal(D.milestoneFor(14).day, 14);
   assert.equal(D.milestoneFor(114).day, 114);
+  assert.equal(D.milestoneFor(180).day, 180);
+  assert.equal(D.milestoneFor(180).prop, "regatta");
 });
 
 test("daily-audio unit: reinvented API, 15 tactile SFX, mute persistence, sky/tier/focus & fail-safe mode", () => {
@@ -898,11 +900,11 @@ test("E2E 2 (Desktop 1280x800): Day-14 sync restore, claim & 3D snapshot pass, 3
     assert.equal(await admCtx.evalJs("document.querySelectorAll('#dailyRows tr').length >= 1"), true);
     assert.deepEqual(await admCtx.evalJs(DOM_CONTRAST), []);
 
-    // Verify /admin.html#preview Day 0 -> Day 100 interactive 3D slider + Solo Inspect + contrast
+    // Verify /admin.html#preview Day 0 -> Day 180 interactive 3D slider + poke movement + contrast
     await admCtx.click("#tab-preview");
     await admCtx.waitFor(() => !!window.__adminPreviewStage && !!document.querySelector("#pvStage canvas"), 10000);
     assert.equal(await admCtx.evalJs("document.getElementById('pvDayBadge').textContent"), "Day 0");
-    for (const day of [7, 14, 60, 100]) {
+    for (const day of [7, 14, 60, 100, 145, 180]) {
       await admCtx.evalJs(`(() => {
         const s = document.getElementById("pvDay");
         s.value = ${JSON.stringify(String(day))};
@@ -910,8 +912,9 @@ test("E2E 2 (Desktop 1280x800): Day-14 sync restore, claim & 3D snapshot pass, 3
       })()`);
       assert.equal(await admCtx.evalJs("document.getElementById('pvDayBadge').textContent"), `Day ${day}`);
     }
-    assert.match(await admCtx.evalJs("document.getElementById('pvNowTitle').textContent"), /Day 100.*Golden Crab/);
+    assert.match(await admCtx.evalJs("document.getElementById('pvNowTitle').textContent"), /Day 180.*Fireworks/);
     assert.equal(await admCtx.evalJs("window.__adminPreviewStage.pokeMilestone(100)"), true);
+    assert.equal(await admCtx.evalJs("window.__adminPreviewStage.pokeMilestone(180)"), true);
     assert.deepEqual(await admCtx.evalJs(DOM_CONTRAST), [], "Admin 3D Preview tab contrast failures");
     assert.deepEqual(admCtx.errors, []);
   } finally {

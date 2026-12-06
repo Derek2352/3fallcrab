@@ -1,5 +1,5 @@
-const CACHE = "tff-327dbde62917";
-const PRECACHE = ["/","/manifest.webmanifest","/icons/favicon-32.png","/icons/icon-192.png","/vendor/qrcode-1.4.4.js","/assets/style.b72495267d.css","/assets/matter-0.19.0.min.d9be33d851.js","/assets/prelude.552885b01c.js","/assets/game.fb2041e5c1.js","/assets/intro.90d95fea3c.js","/assets/cast.1b7cde7a64.webp","/assets/gluten.910decf87c.woff2","/assets/lxgw-wenkai-tc-bold.eecb4af604.woff2","/assets/lxgw-wenkai-tc-regular.77301ed249.woff2","/assets/noto-sans-hk.1ff3c1eae5.woff2","/assets/source-sans-punct-400.f1e8c6c73b.woff2","/assets/source-sans-punct-700.54c4ee4dfe.woff2","/assets/source-sans-punct-900.622c4a765b.woff2"];
+const CACHE = "tff-faa9025f75e8";
+const PRECACHE = ["/","/manifest.webmanifest","/icons/favicon-32.png","/icons/icon-192.png","/vendor/qrcode-1.4.4.js","/assets/style.59cb33c0a2.css","/assets/matter-0.19.0.min.d9be33d851.js","/assets/prelude.552885b01c.js","/assets/game.fb2041e5c1.js","/assets/intro.90d95fea3c.js","/assets/cast.1b7cde7a64.webp","/assets/gluten.910decf87c.woff2","/assets/lxgw-wenkai-tc-bold.f6d341c2d9.woff2","/assets/lxgw-wenkai-tc-regular.540a070d58.woff2","/assets/noto-sans-hk.96b9b7b8a8.woff2","/assets/source-sans-punct-400.f1e8c6c73b.woff2","/assets/source-sans-punct-700.54c4ee4dfe.woff2","/assets/source-sans-punct-900.622c4a765b.woff2"];
 self.addEventListener("install", (event) => {
 event.waitUntil(
 caches.open(CACHE)
