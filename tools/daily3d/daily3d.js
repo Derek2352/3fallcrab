@@ -105,19 +105,19 @@ const SKY_CFG = {
     bg: 0x16214f,
     fog: 0x1a2658,
     fogDensity: 0.014,
-    hemiSky: 0x6280d8,
-    hemiGround: 0x1e2b58,
-    hemiInt: 0.78,
-    keyColor: 0xa6c4ff,
-    keyInt: 1.25,
+    hemiSky: 0x5674cc,
+    hemiGround: 0x18244a,
+    hemiInt: 0.56,
+    keyColor: 0x9bbcff,
+    keyInt: 0.9,
     keyPos: [-7.5, 12.5, 8.5],
     rimColor: 0x56d8e8,
-    rimInt: 0.9,
-    ambInt: 0.22,
-    nightGlow: 2.6,
+    rimInt: 0.82,
+    ambInt: 0.14,
+    nightGlow: 3.4,
     nightFactor: 1.0,
-    cloudCol: 0x5d6fa6,
-    starOpacity: 0.95,
+    cloudCol: 0x4b5c92,
+    starOpacity: 0.96,
     sunY: -10,
     sunVisible: false,
     moonVisible: true,
@@ -207,8 +207,40 @@ function buildCoaster(kit) {
   });
   lockRing.visible = false;
   g.add(lockRing);
+
+  // Miniature translucent harbour-water resin basin inside the brass compass rim for inspected boats & buoys
+  const pondMat = kit.glass(0x28b6cc, 0.72).clone();
+  pondMat.roughness = 0.16;
+  const pondRimMat = kit.clay(0xa9f2f9, { rough: 0.34 }).clone();
+  const boatPond = new Group();
+  boatPond.add(
+    mesh(new CylinderGeometry(1.56, 1.56, 0.028, 44), pondMat, { pos: [0, 0.168, 0], cast: false, recv: true }),
+    mesh(new TorusGeometry(1.54, 0.022, 8, 48), pondRimMat, { pos: [0, 0.182, 0], rot: [Math.PI / 2, 0, 0], cast: false }),
+  );
+  boatPond.visible = false;
+  g.add(boatPond);
+
+  // Soft contact shadow right on top of the walnut coaster to ground every inspected sculpture
+  const itemShadow = addContactShadow(g, 1.85, 1.85, 0.164, 0.32, kit);
   addContactShadow(g, 2.25, 2.25, -0.01, 0.36, kit);
-  return { group: g, lockRing };
+  return {
+    group: g,
+    lockRing,
+    boatPond,
+    itemShadow,
+    setSky(skyName) {
+      if (skyName === "night") {
+        pondMat.color.setHex(0x134266);
+        pondRimMat.color.setHex(0x4e8eb8);
+      } else if (skyName === "dusk") {
+        pondMat.color.setHex(0x2e7b94);
+        pondRimMat.color.setHex(0xf7c59c);
+      } else {
+        pondMat.color.setHex(0x28b6cc);
+        pondRimMat.color.setHex(0xa9f2f9);
+      }
+    },
+  };
 }
 
 function buildSkyAtmosphere(kit) {
@@ -229,11 +261,12 @@ function buildSkyAtmosphere(kit) {
   g.add(cloudsGroup);
   const clouds = [];
   const cloudSpots = [
-    { a: 0.48, r: 19.2, y: -0.4, s: 0.95 },
-    { a: 1.85, r: 20.0, y: 0.2, s: 0.9 },
-    { a: 2.85, r: 19.4, y: -0.5, s: 0.92 },
-    { a: 3.72, r: 19.8, y: -0.1, s: 0.95 },
-    { a: 5.58, r: 18.8, y: 0.1, s: 0.88 },
+    { a: 4.12, r: 21.0, y: 1.1, s: 1.02 },
+    { a: 4.46, r: 22.5, y: -1.4, s: 0.78 },
+    { a: 5.52, r: 20.5, y: 1.4, s: 0.92 },
+    { a: 5.88, r: 22.0, y: -1.2, s: 0.84 },
+    { a: 1.25, r: 21.0, y: 0.6, s: 0.92 },
+    { a: 2.75, r: 21.5, y: 0.2, s: 0.88 },
   ];
   cloudSpots.forEach((cs, idx) => {
     const cg = new Group();
@@ -259,7 +292,7 @@ function buildSkyAtmosphere(kit) {
 
   // Glowing Golden Crescent Moon + soft halo framed in upper-right sky pocket
   const moon = new Group();
-  moon.position.set(7.4, 6.2, -9.2);
+  moon.position.set(7.6, 3.8, -11.5);
   moon.rotation.y = -0.35;
   moon.add(
     mesh(new TorusGeometry(0.92, 0.3, 12, 26, Math.PI * 1.28), kit.emissive(0xfff1a6, 1.4, 1.75), {
@@ -675,18 +708,21 @@ function mount(containerEl, opts = {}) {
     if (envs) scene.environment = envs[s];
     hemi.color.setHex(cfg.hemiSky);
     hemi.groundColor.setHex(cfg.hemiGround);
-    hemi.intensity = cfg.hemiInt + (isSoftwareGL ? 0.3 : 0);
+    const softBoost = isSoftwareGL ? (s === "night" ? 0.1 : 0.28) : 0;
+    hemi.intensity = cfg.hemiInt + softBoost;
     key.color.setHex(cfg.keyColor);
-    key.intensity = cfg.keyInt + (isSoftwareGL ? 0.22 : 0);
+    key.intensity = cfg.keyInt + (isSoftwareGL ? (s === "night" ? 0.12 : 0.22) : 0);
     key.position.set(...cfg.keyPos);
     rim.color.setHex(cfg.rimColor);
-    rim.intensity = cfg.rimInt + (isSoftwareGL ? 0.18 : 0);
+    rim.intensity = cfg.rimInt + (isSoftwareGL ? 0.14 : 0);
     camLight.color.setHex(s === "night" ? 0xc2d8ff : (s === "dusk" ? 0xffd2a8 : 0xfff9f0));
-    camLight.intensity = s === "night" ? 0.42 : (s === "dusk" ? 0.52 : 0.48);
-    amb.intensity = cfg.ambInt + (isSoftwareGL ? 0.24 : 0);
+    camLight.intensity = s === "night" ? 0.34 : (s === "dusk" ? 0.52 : 0.48);
+    amb.intensity = cfg.ambInt + (isSoftwareGL ? (s === "night" ? 0.08 : 0.22) : 0);
     nightGlow.intensity = cfg.nightGlow;
     kit.setNightFactor(cfg.nightFactor);
     skyRig.setSky(s);
+    if (islandBaseRig && typeof islandBaseRig.setSky === "function") islandBaseRig.setSky(s);
+    if (coaster && typeof coaster.setSky === "function") coaster.setSky(s);
     markShadowDirty();
   }
 
@@ -715,6 +751,7 @@ function mount(containerEl, opts = {}) {
     const hasTower = d >= 4;
     islandBaseRig = buildIslandBase(kit, hasTower);
     islandBaseRig.setShields(state.shields);
+    if (typeof islandBaseRig.setSky === "function") islandBaseRig.setSky(state.sky);
     islandRoot.add(islandBaseRig.group);
     islandAnims.push(islandBaseRig.anim);
 
@@ -825,8 +862,12 @@ function mount(containerEl, opts = {}) {
     const maxDim = Math.max(size.x, size.y, size.z, 0.4);
     const sc = MathUtils.clamp(2.38 / maxDim, 0.55, 2.15);
 
+    const isWaterPiece = day === 7 || day === 13 || day === 18 || day === 60;
+    coaster.boatPond.visible = isWaterPiece;
+    coaster.itemShadow.visible = !isWaterPiece;
+    const baseLift = isWaterPiece ? 0.175 : 0.16;
     rig.group.scale.multiplyScalar(sc);
-    rig.group.position.set(-center.x * sc, -box.min.y * sc + 0.16, -center.z * sc);
+    rig.group.position.set(-center.x * sc, -box.min.y * sc + baseLift, -center.z * sc);
 
     if (locked) {
       applyLockedLook(rig.group, kit);

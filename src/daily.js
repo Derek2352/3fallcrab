@@ -390,11 +390,11 @@
   function computeVerticalOffset() {
     const mobile = window.innerWidth < 640;
     const isDone = $("checkinCard")?.classList.contains("is-done");
-    if (rescueActive) return 0.25;
-    if (viewMode === "item") return 0.25;
-    if (dockCollapsed) return 0.04;
-    if (isDone) return mobile ? 0.34 : 0.32;
-    return mobile ? 0.26 : 0.24;
+    if (rescueActive) return 0.30;
+    if (viewMode === "item") return mobile ? 0.34 : 0.32;
+    if (dockCollapsed) return 0.06;
+    if (isDone) return mobile ? 0.38 : 0.34;
+    return mobile ? 0.34 : 0.31;
   }
 
   function sync3DState() {

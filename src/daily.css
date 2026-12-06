@@ -79,6 +79,10 @@
 body[data-sky="dusk"]{
   --sky-base:#B86F7A;
   --sky-grad:linear-gradient(180deg,#433A74 0%,#C9767A 54%,#F4C28E 100%);
+  --page:#F3DFC2;
+  --card:#F7E8D0;
+  --recess:#E7CEAB;
+  --edge:#C49E7A;
   --shadow-rgb:58 24 42;
   --rule-rgb:58 24 42;
   --cut-line:rgb(58 24 42 / .74);
@@ -381,23 +385,23 @@ body[data-lang="zh"] .focus-lab{font-family:var(--f-zh);letter-spacing:.04em;tex
 /* Bottom Floating App Dock */
 .bottom-dock{
   position:fixed;left:0;right:0;bottom:0;z-index:12;
-  display:flex;flex-direction:column;align-items:center;gap:7px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
   padding:0 12px max(10px,env(safe-area-inset-bottom));
   pointer-events:none;
 }
 
-/* Camera Strip & Cut-Paper Swipe Note */
+/* Camera Strip & Cut-Paper Swipe Note (single inline row to keep harbour rim unobstructed) */
 .orbit-strip{
   width:100%;max-width:500px;
-  display:flex;flex-direction:column;align-items:center;gap:5px;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;
   pointer-events:none;
 }
 .swipe-hint{
-  margin:0;padding:4px 12px;border-radius:2px 4px 3px 4px;
-  display:inline-flex;align-items:center;gap:6px;
+  margin:0;padding:0 11px;height:32px;border-radius:3px 5px 4px 4px;
+  display:inline-flex;align-items:center;gap:5px;
   background-color:var(--page);background-image:var(--active-paper);background-size:256px 256px;
   color:var(--ink);
-  font-family:var(--f-serif);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  font-family:var(--f-serif);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   box-shadow:var(--cut), 1px 2px 0 var(--edge), var(--contact-sm), var(--cast-sm);
   pointer-events:none;
   transition:opacity .45s ease, transform .45s ease;
@@ -496,13 +500,13 @@ body[data-lang="zh"] .orbit-btn.inspect-pill{font-family:var(--f-zh);letter-spac
 .cp-chev{color:var(--ink-2);flex:none;display:grid;place-items:center}
 
 /* Expanded Passbook Check-in Sheet */
-.dock-body{position:relative;padding:12px 16px 14px}
+.dock-body{position:relative;padding:10px 15px 12px}
 .card-head{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding-bottom:8px;margin-bottom:9px;
+  padding-bottom:7px;margin-bottom:8px;
   border-bottom:1.5px dashed rgb(var(--rule-rgb) / .32);
 }
-.card-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.card-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
 .day-chip{
   display:inline-flex;align-items:center;padding:3px 8px;border-radius:2px 4px 3px 3px;
   background-color:var(--gold-bg);color:var(--gold-fg);
@@ -526,7 +530,7 @@ body[data-sky="night"] .cat-badge[data-cat="scam"]{background-color:#2B214A;colo
 body[data-sky="night"] .cat-badge[data-cat="future"]{background-color:#173928;color:#94EBAC}
 body[data-lang="zh"] .cat-badge{font-family:var(--f-zh);font-size:12px}
 .date-chip{
-  font-family:var(--f-serif);font-style:italic;font-size:11.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;
+  margin-left:auto;font-family:var(--f-serif);font-size:11px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap;
 }
 .collapse-btn{
   appearance:none;border:0;width:28px;height:28px;border-radius:3px 4px 3px 4px;
@@ -568,9 +572,17 @@ body[data-lang="zh"] .cat-badge{font-family:var(--f-zh);font-size:12px}
   box-shadow:inset 1px 1px 0 rgb(251 246 234 / .36), 0 0 0 1px var(--accent-edge);
   flex:none;
 }
+.choice.yes{
+  background-color:var(--shield-bg);color:var(--shield-fg);
+  box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.2px var(--teal), 1px 2px 0 var(--edge), 2px 3px 0 rgb(var(--shadow-rgb) / .22);
+}
+.choice.yes b,.choice.yes small{color:var(--shield-fg)}
 .choice.yes .key{
   background-color:var(--teal);
   box-shadow:inset 1px 1px 0 rgb(251 246 234 / .36), 0 0 0 1px var(--teal-edge);
+}
+body[data-sky="night"] .choice.yes{
+  box-shadow:inset 1px 1px 0 var(--lit-edge), 0 0 0 1.2px #83E5DC, 1px 2px 0 var(--edge);
 }
 .ch-txt{min-width:0;line-height:1.22}
 .choice b,.choice small{display:block;font-size:13.5px;font-weight:700;color:var(--ink);margin:0}

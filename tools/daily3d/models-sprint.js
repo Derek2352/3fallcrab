@@ -672,8 +672,8 @@ export function buildIslandBase(kit, hasTower = false) {
   });
   root.add(cliff, rockBand);
 
-  // 2. Translucent Animated Victoria Harbour Ocean Ring encircling the island
-  const seaMat = kit.glass(0x28b6cc, 0.72);
+  // 2. Translucent Animated Victoria Harbour Ocean Ring encircling the island (tinted dynamically by Day/Dusk/Night)
+  const seaMat = kit.glass(0x28b6cc, 0.72).clone();
   seaMat.roughness = 0.16;
   seaMat.metalness = 0.08;
   const seaDisc = mesh(new CylinderGeometry(6.12, 5.6, 0.34, 48), seaMat, {
@@ -681,7 +681,8 @@ export function buildIslandBase(kit, hasTower = false) {
     cast: false,
     recv: true,
   });
-  const seaRim = mesh(new TorusGeometry(6.05, 0.085, 10, 56), kit.clay(0x9df0f7, { rough: 0.35 }), {
+  const seaRimMat = kit.clay(0x9df0f7, { rough: 0.35 }).clone();
+  const seaRim = mesh(new TorusGeometry(6.05, 0.085, 10, 56), seaRimMat, {
     pos: [0, -0.19, 0],
     rot: [Math.PI / 2, 0, 0],
     cast: false,
@@ -839,9 +840,29 @@ export function buildIslandBase(kit, hasTower = false) {
     }
   }
 
+  function setSky(skyName) {
+    if (skyName === "night") {
+      seaMat.color.setHex(0x134266);
+      seaMat.opacity = 0.84;
+      seaRimMat.color.setHex(0x4e8eb8);
+      rippleMat.opacity = 0.48;
+    } else if (skyName === "dusk") {
+      seaMat.color.setHex(0x2e7b94);
+      seaMat.opacity = 0.76;
+      seaRimMat.color.setHex(0xf7c59c);
+      rippleMat.opacity = 0.62;
+    } else {
+      seaMat.color.setHex(0x28b6cc);
+      seaMat.opacity = 0.72;
+      seaRimMat.color.setHex(0x9df0f7);
+      rippleMat.opacity = 0.72;
+    }
+  }
+
   return {
     group: root,
     setShields,
+    setSky,
     anim(t) {
       ripplePlane.rotation.z = t * 0.06;
       ripplePlane2.rotation.z = -t * 0.045 + 0.8;
